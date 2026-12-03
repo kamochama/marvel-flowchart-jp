@@ -45,7 +45,7 @@
 | `mcu` | `spider-man-homecoming-2017` → `spider-man-far-from-home-2019` → `spider-man-no-way-home-2021` |
 | `webb` | `the-amazing-spider-man-2012` → `the-amazing-spider-man-2-2014` |
 
-続編5本は上の隣接ペアで、現在の確認済み `work-relation-<source>-<target>-sequel` を関係IDとする。合流2本は `raimi` と `webb` の末尾から `mcu` の末尾への点線。比較する置換済み行はこの2端点組の `work-relation-<source>-<target>-crossover`。人物共有の比較対象は初代1・3の `entity-x-f162d4b4b2` への出演行。
+続編5本は上の隣接ペアで、現在の確認済み `work-relation-<source>-<target>-sequel` を関係IDとする。合流2本は `raimi` と `webb` の末尾から `mcu` の末尾への点線。試作設定には確認対象の旅人IDも記録し、既存IDの別人物へ入れ替わった場合や、合流の根拠が置換済みになった場合は出力を止める。比較する置換済み行はこの2端点組の `work-relation-<source>-<target>-crossover`。人物共有の比較対象は初代1・3の `entity-x-f162d4b4b2` への出演行。
 
 PowerShellで使う実行ファイルは次のとおり。存在を確認し、パスが変わっていたら現在の bundled runtime を解決する。
 
@@ -96,3 +96,10 @@ if (!(Test-Path -LiteralPath $MarvelPython) -or !(Test-Path -LiteralPath $Marvel
 - [ ] **GREENと手元での起動を確認する。** 同コマンドで成功。READMEに `& $MarvelPython -B -m scripts.map_pilot.build --repo-root . --out <未使用ディレクトリ>` と `& $MarvelPython -B -m http.server 8765 --bind 127.0.0.1 --directory <同ディレクトリ>` を記載し、プレビューのHTML・JSONがHTTP 200で返ることを確認する。
 - [ ] **全体を確認する。** `& $MarvelPython -B -m unittest discover -s tests/library_v5 -p 'test_*.py' -q` と全試作テストを実行。DB整合性、データと出力の比較、およびブランチ全差分の `git diff --check` を確認する。既存のテスト環境に必要なNodeの解決を確認し、ブラウザ監査の環境ゲートは従来どおり扱う。
 - [ ] **コミットし、試作をレビューへ渡す。** Task 3のファイルを指定して `feat: preview the same relationship map on desktop and mobile`。全文差分をレビューし、設計の合格条件ごとの結果、残った保留、次に試す代表ケースを記録してプレビューを提示する。公開切替は別の判断とする。
+
+## 実行記録
+
+- データ生成、経路探索、プレビューを専用ブランチに実装。現行の正本・通常ビルド・公開ファイルの差分は0。
+- 独立レビューの指摘から、別人物の参加記録、置換済み根拠、続編と合流をまたぐ循環、狭幅の作品配置と選択解除、初期表示の合流点強調、棚卸しの欠落を検査に追加し、失敗を確認してから修正した。
+- 試作11件のPythonテスト、内側のNode 16件が成功。既存スイート637件は7件の環境ゲートによるスキップで成功。通常ビルドは監査指摘0件。試作DBは外部キー違反0件、整合性 `ok`。ローカル配信でプレビューのHTML/CSS/JS/JSONはすべてHTTP 200。
+- 根拠の実本文は既存レビューを参照。今回の確認範囲は現行事実への参照整合、データ生成、探索、DOMへの反映。実ブラウザでの外観・実機操作、スパイダーマン以外の移行、公開切替は後続の検証範囲。

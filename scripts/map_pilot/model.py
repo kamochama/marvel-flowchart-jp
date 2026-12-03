@@ -123,8 +123,16 @@ def crossing_rows(facts: CanonicalFacts, item: dict) -> tuple[dict, dict]:
         raise ValueError(f"transition_id disagrees with event: {item['transition_id']}")
     if (participant["transition_id"], participant["participant_role"]) != (transition["transition_id"], "traveler"):
         raise ValueError(f"participant_id disagrees with transition: {item['participant_id']}")
+    if participant["entity_id"] != item["traveler_entity_id"]:
+        raise ValueError(f"traveler_entity_id disagrees with participant: {item['participant_id']}")
     if (anchor["work_id"], anchor["continuity_id"]) != (source, origin):
         raise ValueError(f"anchor_membership_id disagrees with source or origin: {item['anchor_membership_id']}")
+    for key, row in (("event_id", event), ("occurrence_id", occurrence),
+                     ("transition_id", transition), ("participant_id", participant)):
+        if row["verification_status"] != "source_verified":
+            raise ValueError(f"inactive crossing support: {key} {item[key]}")
+    if anchor["verification_status"] not in {"source_verified", "legacy_seed"}:
+        raise ValueError(f"inactive crossing support: anchor_membership_id {item['anchor_membership_id']}")
     facts.row("entities.csv", participant["entity_id"])
     facts.row("continuities.csv", origin)
     facts.row("continuities.csv", destination)
@@ -199,6 +207,11 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
         inventory.append({"kind": "edge", "id": edge["edge_id"],
                           "disposition": "from_existing_fact" if kind == "sequel" else "editorial",
                           "note_ja": edge["anchor_note_ja"] or edge["explanation_ja"]})
+    active_refs = {(ref["fact_table"], ref["fact_id"]): ref
+                   for relation in relations for ref in relation["fact_refs"]}
+    for (table, fact_id), ref in active_refs.items():
+        inventory.append({"kind": table, "id": fact_id, "disposition": "from_existing_fact",
+                          "status": ref["verification_status"], "note_ja": "地図の関係を支える既存の事実。"})
     for item in config["comparisons"]:
         table, fact_id = item["fact_table"], item["fact_id"]
         inventory.append({"kind": table, "id": fact_id, "disposition": "unmapped",
@@ -209,5 +222,7 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
                 or guide["role"] not in {"continue_series", "optional_context"}):
             raise ValueError("invalid watch guidance reference or role")
         required_text(guide, "note_ja")
+        inventory.append({"kind": "watch_guidance", "id": f"{guide['target_work_id']}:{guide['lane_id']}",
+                          "disposition": "editorial", "note_ja": guide["note_ja"]})
     return {"schema_version": 1, "works": works, "lanes": lanes, "relations": relations,
             "edges": edges, "watch_guidance": guides, "inventory": inventory}

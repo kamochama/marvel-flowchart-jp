@@ -10,13 +10,6 @@ function element(doc, tag, className, text) {
   return node;
 }
 
-function position(node, desktop, phone) {
-  for (const [layout, [column, row]] of [['desktop', desktop], ['phone', phone]]) {
-    node.style.setProperty(`--${layout}-column`, column);
-    node.style.setProperty(`--${layout}-row`, row);
-  }
-}
-
 function edgePath(source, target, board, vertical) {
   const gap = 5;
   if (vertical) {
@@ -117,15 +110,16 @@ export function mountMap(root, graph) {
   const paths = new Map();
   const junctions = new Set(graph.edges.filter(edge => edge.kind === 'crossover').map(edge => edge.target_work_id));
   const maxLength = Math.max(...graph.lanes.map(lane => lane.work_ids.length));
-  board.style.setProperty('--lane-count', graph.lanes.length);
-  board.style.setProperty('--desktop-columns', maxLength + 1);
+  const slots = [];
+  const phoneWidth = doc.defaultView.matchMedia('(max-width: 680px)');
+  let vertical;
   let selected = null;
 
   graph.lanes.forEach((lane, laneIndex) => {
     const number = laneIndex + 1;
     const label = element(doc, 'h2', 'lane-label', lane.label_ja);
     label.setAttribute('data-lane', lane.lane_id);
-    position(label, [1, 2 * number - 1], [number, 1]);
+    slots.push({ node: label, desktop: ['1 / span 2', 2 * number - 1], phone: [number, 1] });
     board.append(label);
     lane.work_ids.forEach((id, workIndex) => {
       const work = works.get(id);
@@ -138,8 +132,11 @@ export function mountMap(root, graph) {
       if (junction) button.setAttribute('data-junction', 'true');
       const meta = [work.year, entry ? '入口' : null, junction ? '合流点' : null].filter(Boolean).join(' · ');
       button.append(element(doc, 'span', 'work-title', work.title_ja), element(doc, 'span', 'work-meta', meta));
-      position(button, [junction ? maxLength + 1 : workIndex + 1, 2 * number],
-        [number, junction ? maxLength + 2 : workIndex + 2]);
+      slots.push({
+        node: button,
+        desktop: [junction ? maxLength + 1 : workIndex + 1, 2 * number],
+        phone: junction ? ['1 / -1', maxLength + 2] : [number, workIndex + 2],
+      });
       button.addEventListener('click', () => select(selected === id ? null : id));
       buttons.set(id, button);
       laneByWork.set(id, lane.lane_id);
@@ -164,10 +161,19 @@ export function mountMap(root, graph) {
   root.replaceChildren(board, legend, status, panel);
 
   function draw() {
+    if (vertical !== phoneWidth.matches) {
+      vertical = phoneWidth.matches;
+      board.style.setProperty('grid-template-columns',
+        `repeat(${vertical ? graph.lanes.length : maxLength + 1}, minmax(0, 1fr))`);
+      for (const { node, desktop, phone } of slots) {
+        const [column, row] = vertical ? phone : desktop;
+        node.style.setProperty('grid-column', String(column));
+        node.style.setProperty('grid-row', String(row));
+      }
+      direction.textContent = vertical ? '下へたどる ↓' : '右へたどる →';
+    }
     const outer = board.getBoundingClientRect();
     if (!outer.width || !outer.height) return;
-    const vertical = doc.defaultView.getComputedStyle(board).getPropertyValue('--flow').trim() === 'vertical';
-    direction.textContent = vertical ? '下へたどる ↓' : '右へたどる →';
     lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
     const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
     for (const edge of graph.edges) {
@@ -184,6 +190,8 @@ export function mountMap(root, graph) {
     for (const [key, node] of buttons) {
       node.setAttribute('aria-pressed', String(key === id));
       node.setAttribute('data-lit', String(litWorks.has(key)));
+      const emphasis = litWorks.has(key) ? 'route' : id === null && junctions.has(key) ? 'junction' : 'none';
+      node.setAttribute('data-emphasis', emphasis);
     }
     for (const [key, path] of paths) path.setAttribute('data-lit', String(litEdges.has(key)));
     if (id === null) {

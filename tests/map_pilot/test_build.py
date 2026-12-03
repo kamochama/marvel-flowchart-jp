@@ -127,6 +127,40 @@ class PilotBuildTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, key):
                     load_pilot(ROOT, path)
 
+    def test_crossing_rejects_wrong_entity_in_matching_participant_row(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            shutil.copytree(ROOT / "data/library", root / "data/library")
+            shutil.copytree(ROOT / "data/content_audit", root / "data/content_audit")
+            path = root / "data/library/transition_participants.csv"
+            edit_csv(path, lambda rows: [
+                dict(row, entity_id="entity-x-f8b1d323de")
+                if row["transition_participant_id"] == "transition-participant-nwh-raimi-peter" else row
+                for row in rows
+            ])
+            with self.assertRaisesRegex(ValueError, "traveler_entity_id"):
+                load_pilot(root, ROOT / CONFIG)
+
+    def test_crossing_rejects_superseded_support(self):
+        supports = (
+            ("events.csv", "event_id", "event-nwh-raimi-peter-arrival"),
+            ("event_occurrences.csv", "event_occurrence_id", "event-occurrence-nwh-raimi-peter-arrival"),
+            ("multiverse_transitions.csv", "transition_id", "event-nwh-raimi-peter-arrival"),
+            ("transition_participants.csv", "transition_participant_id", "transition-participant-nwh-raimi-peter"),
+            ("work_continuities.csv", "work_continuity_id",
+             "work-continuity-spider-man-3-2007-continuity-spider-man-raimi"),
+        )
+        for table, key, fact in supports:
+            with self.subTest(table=table), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                shutil.copytree(ROOT / "data/library", root / "data/library")
+                shutil.copytree(ROOT / "data/content_audit", root / "data/content_audit")
+                edit_csv(root / "data/library" / table, lambda rows: [
+                    dict(row, verification_status="superseded") if row[key] == fact else row for row in rows
+                ])
+                with self.assertRaisesRegex(ValueError, "inactive crossing support"):
+                    load_pilot(root, ROOT / CONFIG)
+
     def test_build_is_deterministic_and_read_only(self):
         paths = sorted((ROOT / "data/library").glob("*.csv"))
         paths += [ROOT / "data/content_audit/reviews.csv", ROOT / "data/derived/flowchart.json", ROOT / "index.html"]
@@ -173,3 +207,13 @@ class PilotBuildTests(unittest.TestCase):
             html = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn('href="style.css"', html)
             self.assertIn('src="app.mjs"', html)
+
+    def test_inventory_covers_typed_facts_and_editorial_guides(self):
+        graph = load_pilot(ROOT, ROOT / CONFIG)
+        inventory = {(row["kind"], row["id"]): row["disposition"] for row in graph["inventory"]}
+        refs = {(item["fact_table"], item["fact_id"])
+                for relation in graph["relations"] for item in relation["fact_refs"]}
+        self.assertEqual(len(refs), 15)
+        self.assertTrue(all(inventory.get(ref) == "from_existing_fact" for ref in refs))
+        for lane in ("mcu", "raimi", "webb"):
+            self.assertEqual(inventory.get(("watch_guidance", f"spider-man-no-way-home-2021:{lane}")), "editorial")

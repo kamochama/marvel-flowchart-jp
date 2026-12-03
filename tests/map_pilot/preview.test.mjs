@@ -23,8 +23,8 @@ class Element extends EventTarget {
   removeAttribute(key) { this.attributes.delete(key); }
   getBoundingClientRect() {
     const width = this.ownerDocument.width;
-    const column = Number(this.style.get('--desktop-column'));
-    const row = Number(this.style.get('--desktop-row'));
+    const column = Number.parseInt(this.style.get('grid-column') ?? '1', 10);
+    const row = Number(this.style.get('grid-row') ?? 1);
     if (this.tagName === 'button') {
       const x = (column - 1) * 110;
       const y = (row - 1) * 75;
@@ -42,7 +42,7 @@ function fixture(width) {
   };
   let resize;
   document.defaultView = {
-    getComputedStyle: () => ({ getPropertyValue: () => document.width <= 680 ? 'vertical' : 'horizontal' }),
+    matchMedia: () => ({ get matches() { return document.width <= 680; } }),
     ResizeObserver: class {
       constructor(callback) { resize = callback; }
       observe() {}
@@ -78,10 +78,14 @@ test('same selection persists across layouts; clicking again clears it', () => {
   assertSelection(root, cleared);
   const edge = descendants(root).find(node => node.getAttribute('data-edge-id') === target.edgeIds[0]);
   const before = edge.getAttribute('d');
+  assert.equal(button.style.get('grid-column'), '4');
+  assert.equal(button.style.get('grid-row'), '4');
   button.dispatchEvent(new Event('click'));
   assertSelection(root, target);
   setWidth(390);
   assertSelection(root, target);
+  assert.equal(button.style.get('grid-column'), '1 / -1');
+  assert.equal(button.style.get('grid-row'), '5');
   assert.notEqual(edge.getAttribute('d'), before);
   button.dispatchEvent(new Event('click'));
   assertSelection(root, cleared);
@@ -92,4 +96,13 @@ test('phone shows only the selected sequel chain', () => {
   const map = mountMap(root, graph);
   map.select('spider-man-3-2007');
   assertSelection(root, cases.find(({ selected }) => selected === 'spider-man-3-2007'));
+});
+
+test('overview highlights the junction; selecting a different lane entry clears that emphasis', () => {
+  const { root } = fixture(390);
+  const map = mountMap(root, graph);
+  const junction = descendants(root).find(node => node.getAttribute('data-work-id') === 'spider-man-no-way-home-2021');
+  assert.equal(junction.getAttribute('data-emphasis'), 'junction');
+  map.select('spider-man-2002');
+  assert.equal(junction.getAttribute('data-emphasis'), 'none');
 });

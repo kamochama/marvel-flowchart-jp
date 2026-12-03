@@ -53,3 +53,8 @@ test('cycle_and_unknown_work_are_rejected', () => {
   assert.throws(() => createRouteResolver(withEdge('sequel', 'spider-man-3-2007', 'spider-man-2-2004')), /cycle/);
   assert.throws(() => createRouteResolver(graph)('broken-id'), /unknown work/);
 });
+
+test('a direct crossover and a sequel path back to its source are rejected as a cycle', () => {
+  const loop = withEdge('crossover', 'spider-man-3-2007', 'spider-man-2002');
+  assert.throws(() => createRouteResolver(loop), /cycle/);
+});

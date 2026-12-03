@@ -20,6 +20,7 @@
       "occurrence_id": "event-occurrence-nwh-raimi-peter-arrival",
       "transition_id": "event-nwh-raimi-peter-arrival",
       "participant_id": "transition-participant-nwh-raimi-peter",
+      "traveler_entity_id": "entity-x-f162d4b4b2",
       "anchor_membership_id": "work-continuity-spider-man-3-2007-continuity-spider-man-raimi",
       "explanation_ja": "初代シリーズのスパイダーマンが、別の世界から合流する。",
       "anchor_note_ja": "地図では初代3部作の最後の作品から線を引く。合流が第3作の直後に起きたという意味ではない。"
@@ -32,6 +33,7 @@
       "occurrence_id": "event-occurrence-nwh-webb-peter-arrival",
       "transition_id": "event-nwh-webb-peter-arrival",
       "participant_id": "transition-participant-nwh-webb-peter",
+      "traveler_entity_id": "entity-x-f8b1d323de",
       "anchor_membership_id": "work-continuity-the-amazing-spider-man-2-2014-continuity-spider-man-amazing",
       "explanation_ja": "アメイジング版のスパイダーマンが、別の世界から合流する。",
       "anchor_note_ja": "地図ではアメイジング版の第2作から線を引く。合流が第2作の直後に起きたという意味ではない。"

@@ -30,16 +30,9 @@ export function createRouteResolver(graph) {
   }
   for (const workId of known) checkSequel(workId);
 
-  return function resolve(selected) {
-    if (selected === null) return { workIds: [], edgeIds: [] };
-    if (!known.has(selected)) throw new Error(`unknown work: ${selected}`);
+  function collectSequels(pending) {
     const workIds = new Set();
     const edgeIds = new Set();
-    const pending = [selected];
-    for (const edge of crossing.get(selected) ?? []) {
-      edgeIds.add(edge.edge_id);
-      pending.push(edge.source_work_id);
-    }
     while (pending.length) {
       const workId = pending.pop();
       if (workIds.has(workId)) continue;
@@ -49,6 +42,24 @@ export function createRouteResolver(graph) {
         pending.push(edge.source_work_id);
       }
     }
+    return { workIds, edgeIds };
+  }
+
+  // A route may take one crossover followed by any number of sequels.
+  for (const [target, incoming] of crossing) {
+    for (const edge of incoming) {
+      if (collectSequels([edge.source_work_id]).workIds.has(target)) {
+        throw new Error(`crossover cycle: ${edge.edge_id}`);
+      }
+    }
+  }
+
+  return function resolve(selected) {
+    if (selected === null) return { workIds: [], edgeIds: [] };
+    if (!known.has(selected)) throw new Error(`unknown work: ${selected}`);
+    const arrivals = crossing.get(selected) ?? [];
+    const { workIds, edgeIds } = collectSequels([selected, ...arrivals.map(edge => edge.source_work_id)]);
+    for (const edge of arrivals) edgeIds.add(edge.edge_id);
     return { workIds: [...workIds].sort(), edgeIds: [...edgeIds].sort() };
   };
 }
