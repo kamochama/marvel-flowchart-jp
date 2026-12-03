@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 import sqlite3
 import tempfile
 from contextlib import closing
@@ -58,6 +59,9 @@ def build_pilot(repo_root: Path, out_dir: Path) -> None:
         (staged / "graph.json").write_bytes(
             (json.dumps(model, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
         )
+        assets = repo_root / "views/map_pilot"
+        for name in ("index.html", "style.css", "route.mjs", "app.mjs"):
+            shutil.copyfile(assets / name, staged / name)
         staged.rename(out_dir)
 
 

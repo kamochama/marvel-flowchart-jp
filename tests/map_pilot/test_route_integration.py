@@ -25,3 +25,6 @@ class RouteIntegrationTests(unittest.TestCase):
 
     def test_generated_graph_matches_independent_routes(self):
         self.run_node_suite("route.test.mjs")
+
+    def test_browser_entry_state_uses_same_map_at_both_widths(self):
+        self.run_node_suite("preview.test.mjs")

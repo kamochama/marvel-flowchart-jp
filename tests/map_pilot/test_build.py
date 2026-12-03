@@ -163,3 +163,13 @@ class PilotBuildTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(read_json(destination / "graph.json")["schema_version"], 1)
+
+    def test_preview_has_all_relative_assets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary) / "preview"
+            build_pilot(ROOT, out)
+            self.assertEqual({file.name for file in out.iterdir()},
+                             {"index.html", "style.css", "route.mjs", "app.mjs", "graph.json", "map.sqlite"})
+            html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="style.css"', html)
+            self.assertIn('src="app.mjs"', html)
