@@ -1,0 +1,36 @@
+[
+  {
+    "selected": "spider-man-3-2007",
+    "workIds": ["spider-man-2002", "spider-man-2-2004", "spider-man-3-2007"],
+    "edgeIds": [
+      "sequel:spider-man-2002:spider-man-2-2004",
+      "sequel:spider-man-2-2004:spider-man-3-2007"
+    ]
+  },
+  {
+    "selected": "the-amazing-spider-man-2-2014",
+    "workIds": ["the-amazing-spider-man-2012", "the-amazing-spider-man-2-2014"],
+    "edgeIds": ["sequel:the-amazing-spider-man-2012:the-amazing-spider-man-2-2014"]
+  },
+  {
+    "selected": "spider-man-no-way-home-2021",
+    "workIds": [
+      "spider-man-2002", "spider-man-2-2004", "spider-man-3-2007",
+      "spider-man-homecoming-2017", "spider-man-far-from-home-2019", "spider-man-no-way-home-2021",
+      "the-amazing-spider-man-2012", "the-amazing-spider-man-2-2014"
+    ],
+    "edgeIds": [
+      "sequel:spider-man-2002:spider-man-2-2004",
+      "sequel:spider-man-2-2004:spider-man-3-2007",
+      "sequel:spider-man-homecoming-2017:spider-man-far-from-home-2019",
+      "sequel:spider-man-far-from-home-2019:spider-man-no-way-home-2021",
+      "sequel:the-amazing-spider-man-2012:the-amazing-spider-man-2-2014",
+      "crossover:spider-man-3-2007:spider-man-no-way-home-2021",
+      "crossover:the-amazing-spider-man-2-2014:spider-man-no-way-home-2021"
+    ]
+  },
+  {"selected": "spider-man-2002", "workIds": ["spider-man-2002"], "edgeIds": []},
+  {"selected": "spider-man-homecoming-2017", "workIds": ["spider-man-homecoming-2017"], "edgeIds": []},
+  {"selected": "the-amazing-spider-man-2012", "workIds": ["the-amazing-spider-man-2012"], "edgeIds": []},
+  {"selected": null, "workIds": [], "edgeIds": []}
+]
