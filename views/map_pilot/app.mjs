@@ -25,9 +25,11 @@ function mapLayout(graph) {
     return ranks.get(id);
   }
   const last = Math.max(...graph.works.map(work => rank(work.work_id)));
-  // Align short approaches at their meeting point to keep diagonals clear of cards.
-  for (const [id, next] of outgoing) {
-    if (!incoming.get(id).length && next.length === 1) ranks.set(id, rank(next[0]) - 1);
+  // Work backwards so a short branch lines up just before its first meeting.
+  // A placement change must never add a connection or change the route.
+  for (const id of [...ranks.keys()].reverse()) {
+    const next = outgoing.get(id);
+    if (next.length) ranks.set(id, Math.min(...next.map(rank)) - 1);
   }
   return { ranks, incoming, outgoing, last };
 }
@@ -178,7 +180,8 @@ export function mountMap(root, graph, initialWork = null) {
       const junction = junctions.has(id);
       const split = outgoing.get(id).length > 1;
       const level = ranks.get(id);
-      const wide = junction && level === last && [...ranks.values()].filter(rank => rank === level).length === 1;
+      const wide = junction && level === last && incoming.get(id).every(source => ranks.get(source) === level - 1)
+        && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
       if (wide) button.setAttribute('data-wide', 'true');
       const meta = [work.year, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
@@ -196,6 +199,12 @@ export function mountMap(root, graph, initialWork = null) {
     });
   });
 
+  for (const edge of graph.edges) {
+    const source = laneByWork.get(edge.source_work_id);
+    if (edge.kind === 'story' && source !== laneByWork.get(edge.target_work_id)) {
+      buttons.get(edge.target_work_id).append(element(doc, 'span', 'work-context', lanes.get(source).label_ja + 'との接点'));
+    }
+  }
   const laneIndex = new Map(graph.lanes.map((lane, i) => [lane.lane_id, i]));
   for (const sources of incoming.values()) {
     sources.sort((a, b) => laneIndex.get(laneByWork.get(a)) - laneIndex.get(laneByWork.get(b)));

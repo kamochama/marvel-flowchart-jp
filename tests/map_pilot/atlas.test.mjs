@@ -7,6 +7,55 @@ import { mountMap } from '../../views/map_pilot/app.mjs';
 import { createRouteResolver } from '../../views/map_pilot/route.mjs';
 
 const load = slug => JSON.parse(readFileSync(join(process.env.ATLAS_DIR, slug + '.json'), 'utf8'));
+test('story links from the team are identified before opening details', () => {
+  for (const [slug, target] of [['mcu', 'spider-man-homecoming-2017'], ['mcu', 'spider-man-far-from-home-2019'],
+    ['founders', 'captain-america-civil-war-2016']]) {
+    const { root } = fixture(390);
+    mountMap(root, load(slug));
+    const card = descendants(root).find(n => n.getAttribute('data-work-id') === target);
+    assert.ok(card.children.some(n => n.textContent.includes('アベンジャーズとの接点')), target);
+  }
+});
+
+test('curves clear unrelated cards in tall and short simulated grid rows', () => {
+  for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil']) {
+    for (const width of [390, 1080]) {
+      const { root, setWidth } = fixture(width);
+      mountMap(root, load(slug));
+      const all = descendants(root);
+      const cards = all.filter(n => n.getAttribute('data-work-id'));
+      const columns = load(slug).lanes.length;
+      for (const card of cards) {
+        const col = parseInt(card.style.get('grid-column'), 10);
+        const row = Number(card.style.get('grid-row'));
+        const wide = card.style.get('grid-column') === '1 / -1';
+        const w = width === 390 ? 84 : 120;
+        const gap = width === 390 ? 8 : 28;
+        const x = wide ? (columns - 1) * (w + gap) / 2 - 60 : (col - 1) * (w + gap);
+        const y = (row - 1) * 118 + Math.floor((row - 1) / 2) * 64;
+        const h = row % 2 ? 84 : 148;
+        const boxWidth = wide ? w + 120 : w;
+        card.getBoundingClientRect = () => ({ left: x, top: y, width: boxWidth, height: h, right: x + boxWidth, bottom: y + h });
+      }
+      setWidth(width);
+      for (const path of all.filter(n => n.getAttribute('data-edge-id'))) {
+        const id = path.getAttribute('data-edge-id');
+        const points = path.getAttribute('d').slice(1).split(/[ ,C]+/).map(Number);
+        assert.equal(points.length, 8);
+        for (let k = 0; k <= 100; k++) {
+          const t = k / 100, s = 1 - t;
+          const at = i => s**3 * points[i] + 3*s*s*t * points[i+2] + 3*s*t*t * points[i+4] + t**3 * points[i+6];
+          const x = at(0), y = at(1);
+          for (const card of cards) {
+            const box = card.getBoundingClientRect();
+            assert.ok(x < box.left || x > box.right || y < box.top || y > box.bottom,
+              [width, id, card.getAttribute('data-work-id')].join(' '));
+          }
+        }
+      }
+    }
+  }
+});
 test('mouse drag pans the wide MCU board without clearing the selection', () => {
   const { root } = fixture(900);
   mountMap(root, load('mcu'), 'thor-2011');
@@ -51,7 +100,25 @@ const finale = [...peter, 'sequel:thor-the-dark-world-2013:thor-ragnarok-2017',
   'assembly:captain-america-civil-war-2016:avengers-infinity-war-2018',
   'assembly:spider-man-homecoming-2017:avengers-infinity-war-2018',
   'sequel:avengers-infinity-war-2018:avengers-endgame-2019'];
+const iron = [
+  'sequel:iron-man-2008:iron-man-2-2010',
+  'sequel:iron-man-2-2010:iron-man-3-2013',
+  'assembly:iron-man-2-2010:the-avengers-2012',
+  'assembly:captain-america-the-first-avenger-2011:the-avengers-2012',
+  'story:the-avengers-2012:iron-man-3-2013',
+];
+const steve = 'sequel:captain-america-the-first-avenger-2011:captain-america-the-winter-soldier-2014';
+const reunion = [...iron, steve,
+  'sequel:the-avengers-2012:avengers-age-of-ultron-2015',
+  'story:iron-man-3-2013:avengers-age-of-ultron-2015',
+  'assembly:captain-america-the-winter-soldier-2014:avengers-age-of-ultron-2015'];
 for (const [slug, target, expected] of [
+  ['founders', 'iron-man-3-2013', iron],
+  ['founders', 'captain-america-the-winter-soldier-2014', [steve]],
+  ['founders', 'avengers-age-of-ultron-2015', reunion],
+  ['founders', 'captain-america-civil-war-2016', [...reunion,
+    'sequel:captain-america-the-winter-soldier-2014:captain-america-civil-war-2016',
+    'story:avengers-age-of-ultron-2015:captain-america-civil-war-2016']],
   ['mcu', 'spider-man-homecoming-2017', peter],
   ['mcu', 'avengers-endgame-2019', finale],
   ['mcu', 'spider-man-far-from-home-2019', [...finale,
@@ -90,6 +157,10 @@ for (const [slug, target, expected] of [
       const slot = (n, axis) => parseInt(n.style.get('grid-' + axis), 10);
       const axis = width <= 680 ? 'row' : 'column';
       const ranks = new Map(nodes.map(n => [n.getAttribute('data-work-id'), slot(n, axis)]));
+      if (slug === 'founders') {
+        assert.equal(ranks.get('iron-man-3-2013'), ranks.get('captain-america-the-winter-soldier-2014'));
+        assert.equal(ranks.get('iron-man-2-2010'), ranks.get('captain-america-the-first-avenger-2011'));
+      }
       for (const edge of graph.edges) assert.ok(ranks.get(edge.source_work_id) < ranks.get(edge.target_work_id), edge.edge_id);
       for (const n of nodes) {
         if (n.style.get('grid-column') === '1 / -1') {

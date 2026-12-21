@@ -54,6 +54,7 @@ body {
 }
 .map-caution { color: #f5cf8a; margin: -.5rem 0 1rem; font-size: .88rem; }
 .work-caution { color: #f5cf8a; font-size: .75rem; }
+.work-context { color: var(--mcu); font-size: .75rem; overflow-wrap: anywhere; }
 
 .map-board {
   user-select: none;
