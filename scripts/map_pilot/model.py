@@ -72,8 +72,8 @@ class CanonicalFacts:
         reviews = []
         for review in sorted(self.reviews_by_fact[table, fact_id], key=lambda row: row["review_id"]):
             ids = sorted(filter(None, review["evidence_ids"].split("|")))
-            if not set(ids) <= evidence_roles.keys():
-                raise ValueError(f"review references a different or missing fact: {review['review_id']}")
+            if not set(ids) <= self.tables["evidence.csv"].keys():
+                raise ValueError(f"review references missing evidence: {review['review_id']}")
             reviews.append({
                 "review_id": review["review_id"], "new_verification_status": review["new_verification_status"],
                 "evidence_ids": ids,
@@ -81,7 +81,7 @@ class CanonicalFacts:
         status = fact["verification_status"]
         if status == "source_verified" and not any(
             review["new_verification_status"] == "source_verified"
-            and any(evidence_roles[item] in {"primary", "supporting"} for item in review["evidence_ids"])
+            and any(evidence_roles.get(item) in {"primary", "supporting"} for item in review["evidence_ids"])
             for review in reviews
         ):
             raise ValueError(f"missing qualifying source and review for {table}:{fact_id}")
@@ -157,20 +157,22 @@ def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dic
     fact = facts.row("work_relations.csv", fact_id)
     map_kind = {"crossover": "assembly", "sequel": "series", "lead_in": "story",
                 "story_link": "story", "aftermath": "story", "world_lore": "lore"}.get(kind)
-    if kind == "spinoff" and fact["verification_status"] == "source_verified":
+    if kind == "spinoff":
         map_kind = "spinoff"
     if item.get("bridge"):
-        if (kind != "crossover" or fact["continuity_scope"] != "multiverse"
+        permitted = {("crossover", "multiverse"): "bridge", ("lead_in", "multiverse"): "bridge",
+                     ("crossover", "uncertain_legacy_tv"): "assembly"}
+        map_kind = permitted.get((kind, fact["continuity_scope"]))
+        if (map_kind is None
                 or fact["directness"] != "direct" or fact["verification_status"] != "source_verified"):
             raise ValueError(f"invalid multiverse reference: {fact_id}")
-        map_kind = "bridge"
     if item.get("side_story"):
         if kind != "story_link" or fact["directness"] != "indirect":
             raise ValueError(f"invalid side story: {fact_id}")
         map_kind = "side_story"
     if (not map_kind or source not in membership or target not in membership or source == target
             or (fact["source_work_id"], fact["target_work_id"], fact["relation_kind"]) != (source, target, kind)
-            or (map_kind != "bridge" and fact["continuity_scope"] != "same_or_intended")
+            or (not item.get("bridge") and fact["continuity_scope"] != "same_or_intended")
             or fact["verification_status"] not in {"legacy_seed", "source_verified"}):
         raise ValueError(f"invalid story reference: {fact_id}")
     relation = {"relation_id": fact_id, "kind": map_kind, "source_work_id": source, "target_work_id": target,

@@ -21,12 +21,13 @@ test('search opens the work on every applicable map and clears with Escape', () 
   };
   assert.deepEqual(search('のーうぇい ほーむ'), [
     'index.html?work=spider-man-no-way-home-2021', 'magic.html?work=spider-man-no-way-home-2021',
-    'mcu.html?work=spider-man-no-way-home-2021']);
+    'mcu.html?work=spider-man-no-way-home-2021', 'sony.html?work=spider-man-no-way-home-2021']);
   assert.deepEqual(search('ＧＵＡＲＤＩＡＮＳ of the Galaxy Vol 2'), [
     'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
   assert.deepEqual(search('???'), []);
+  assert.deepEqual(search('マダム ウェブ'), ['sony.html?work=madame-web-2024']);
   assert.deepEqual(search('該当なし'), []);
-  assert.equal(search('エンドゲーム').length, 6);
+  assert.equal(search('エンドゲーム').length, 9);
   field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   assert.deepEqual(results(), []);
   assert.equal(field.value, '');
@@ -55,12 +56,15 @@ test('overview shows the routes into Deadpool & Wolverine and links to their det
 
 test('curves clear unrelated cards in tall and short simulated grid rows', () => {
   for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels',
-    'magic', 'witches', 'tva', 'what_if', 'quantum', 'atlas', 'animated_spider', 'animated_xmen', 'wakanda', 'shield']) {
+    'magic', 'witches', 'tva', 'what_if', 'quantum', 'atlas', 'animated_spider', 'animated_xmen', 'wakanda', 'shield',
+    'defenders', 'street', 'frank', 'sony', 'legacy_films', 'shorts', 'legacy_tv', 'mutants', 'future', 'other_mcu']) {
     for (const width of [390, 1080]) {
       const { root, setWidth } = fixture(width);
       mountMap(root, load(slug));
       const all = descendants(root);
       const cards = all.filter(n => n.getAttribute('data-work-id'));
+      assert.equal(new Set(cards.map(n => [n.style.get('grid-column'), n.style.get('grid-row')].join('/'))).size,
+        cards.length, slug);
       const columns = load(slug).lanes.length;
       for (const card of cards) {
         const col = parseInt(card.style.get('grid-column'), 10);
@@ -156,6 +160,16 @@ const wasp = ['assembly:ant-man-2015:captain-america-civil-war-2016',
   'story:captain-america-civil-war-2016:ant-man-and-the-wasp-2018',
   'sequel:ant-man-2015:ant-man-and-the-wasp-2018'];
 for (const [slug, target, expected] of [
+  ['sony', 'morbius-2022', ['bridge:spider-man-no-way-home-2021:morbius-2022']],
+  ['frank', 'the-punisher-s2-2019', ['sequel:daredevil-s1-2015:daredevil-s2-2016',
+    'spinoff:daredevil-s2-2016:the-punisher-s1-2017', 'sequel:the-punisher-s1-2017:the-punisher-s2-2019']],
+  ['legacy_films', 'blade-mcu-tba-tba', []],
+  ['legacy_tv', 'runaways-20172019', ['assembly:cloak-dagger-20182019:runaways-20172019']],
+  ['future', 'avengers-doomsday-2026-12-18', [
+    'story:avengers-endgame-2019:avengers-doomsday-2026-12-18',
+    'story:thunderbolts-new-avengers-2025:avengers-doomsday-2026-12-18',
+    'bridge:thunderbolts-new-avengers-2025:the-fantastic-four-first-steps-2025',
+    'bridge:the-fantastic-four-first-steps-2025:avengers-doomsday-2026-12-18']],
   ['wakanda', 'ironheart-2025', ['story:avengers-age-of-ultron-2015:captain-america-civil-war-2016',
     'story:captain-america-civil-war-2016:black-panther-2018',
     'sequel:black-panther-2018:black-panther-wakanda-forever-2022',

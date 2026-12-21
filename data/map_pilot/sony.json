@@ -1,0 +1,20 @@
+{
+  "lanes": [
+    {"lane_id": "peter", "label_ja": "MCUのスパイダーマン", "work_ids": ["spider-man-no-way-home-2021", "spider-man-brand-new-day-2026-07-31"]},
+    {"lane_id": "venom", "label_ja": "ヴェノム", "work_ids": ["venom-2018", "venom-let-there-be-carnage-2021", "venom-the-last-dance-2024"]},
+    {"lane_id": "morbius", "label_ja": "モービウス", "work_ids": ["morbius-2022"]},
+    {"lane_id": "web", "label_ja": "マダム・ウェブ", "work_ids": ["madame-web-2024"]},
+    {"lane_id": "kraven", "label_ja": "クレイヴン", "work_ids": ["kraven-the-hunter-2024"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-venom-2018-venom-let-there-be-carnage-2021-sequel", "explanation_ja": "ヴェノムの直接の続編。"}
+  ],
+  "links": [
+    {"source": "venom-let-there-be-carnage-2021", "target": "venom-the-last-dance-2024", "fact_kind": "story_link", "explanation_ja": "エディの三部作の完結編。"},
+    {"source": "spider-man-no-way-home-2021", "target": "spider-man-brand-new-day-2026-07-31", "fact_kind": "story_link", "explanation_ja": "『ノー・ウェイ・ホーム』の出来事を経たピーターの新章。"},
+    {"source": "spider-man-no-way-home-2021", "target": "morbius-2022", "fact_kind": "crossover", "bridge": true, "explanation_ja": "トゥームスの移動が『ノー・ウェイ・ホーム』の出来事と関係する。登場場面は『モービウス』で描かれる。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

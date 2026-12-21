@@ -92,7 +92,10 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
     }
     contents.push(list);
   } else if (!route.edgeIds.length) {
-    contents.push(element(doc, 'p', '', 'この地図では、この作品から系列をたどれます。'));
+    const outgoing = graph.edges.some(edge => edge.source_work_id === selected);
+    contents.push(element(doc, 'p', '', outgoing
+      ? 'この地図では、この作品から系列をたどれます。'
+      : 'この地図では、関連作品への道筋を確認中です。'));
   }
   const active = new Set(route.edgeIds);
   for (const edge of graph.edges.filter(edge => active.has(edge.edge_id))) {

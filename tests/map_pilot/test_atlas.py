@@ -26,7 +26,9 @@ class AtlasTests(unittest.TestCase):
         build.build_atlas(ROOT, second)
         self.assertEqual((self.out / "coverage.json").read_bytes(), (second / "coverage.json").read_bytes())
         slugs = ("spider_man", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels",
-                 "magic", "witches", "tva", "what_if", "quantum", "animated_spider", "animated_xmen", "wakanda", "shield")
+                 "magic", "witches", "tva", "what_if", "quantum", "animated_spider", "animated_xmen", "wakanda", "shield",
+                 "defenders", "street", "frank", "sony", "legacy_films", "shorts", "legacy_tv", "mutants", "future",
+                 "other_mcu")
         for slug in slugs:
             html = (self.out / ("index.html" if slug == "spider_man" else slug + ".html")).read_text("utf-8")
             for page in ("index", *slugs[1:]):
@@ -112,6 +114,17 @@ class AtlasTests(unittest.TestCase):
                 guide_link(facts, item, members)
             fact[key] = original
 
+    def test_review_can_cite_related_facts_but_still_needs_evidence_for_the_exact_relation(self):
+        facts = CanonicalFacts(ROOT)
+        key = ("work_relations.csv", "work-relation-the-fantastic-four-first-steps-2025-avengers-doomsday-2026-12-18-lead-in")
+        evidence = facts.reference(*key, "lead_in")
+        self.assertEqual(evidence["verification_status"], "source_verified")
+        self.assertTrue(any("evidence-first-steps-earth-828-membership-marvel-2025" in row["evidence_ids"]
+                            for row in evidence["reviews"]))
+        facts.evidence_by_fact[key].clear()
+        with self.assertRaisesRegex(ValueError, "missing qualifying source and review"):
+            facts.reference(*key, "lead_in")
+
     def test_seed_link_with_different_endpoint_or_inactive_support_stops_entire_build(self):
         for folder in ("data/library", "data/map_pilot", "views/map_pilot"):
             shutil.copytree(ROOT / folder, self.root / folder)
@@ -150,9 +163,28 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(report["works"]["iron-man-2008"], ["avengers", "founders"])
         self.assertEqual(report["works"]["spider-man-homecoming-2017"], ["spider_man", "mcu"])
         self.assertEqual(report["pairs"]["edge-thor-2011-the-avengers-2012"]["maps"], ["avengers", "mcu"])
-        self.assertEqual(report["works"]["iron-man-3-2013"], ["founders"])
+        self.assertEqual(report["works"]["iron-man-3-2013"], ["founders", "shorts"])
         self.assertEqual(report["works"]["guardians-of-the-galaxy-2014"], ["space"])
-        self.assertEqual(report["works"]["blade-1998-1998"], [])
+        self.assertEqual(report["works"]["blade-1998-1998"], ["legacy_films"])
+        self.assertEqual([work for work, maps in report["works"].items() if not maps], [])
+        indexed = read_json(self.out / "atlas.json")["search"]
+        self.assertEqual({row["id"] for row in indexed}, set(report["works"]))
+        maps = {}
+        for row in indexed:
+            expected = {"index.html" if name == "spider_man" else f"{name}.html"
+                        for name in report["works"][row["id"]]}
+            self.assertEqual({link["page"] for link in row["maps"]}, expected)
+            for link in row["maps"]:
+                page = link["page"]
+                if page not in maps:
+                    self.assertTrue((self.out / page).is_file(), page)
+                    stem = "spider_man" if page == "index.html" else page[:-5]
+                    maps[page] = {w["work_id"] for w in read_json(self.out / (stem + ".json"))["works"]}
+                self.assertIn(row["id"], maps[page], (row["id"], page))
+        graph = read_json(self.out / "sony.json")
+        for name in ("madame-web-2024", "kraven-the-hunter-2024"):
+            self.assertFalse(any(name in (edge["source_work_id"], edge["target_work_id"])
+                                 for edge in graph["edges"]), name)
         pair = report["pairs"]["edge-spider-man-3-2007-spider-man-no-way-home-2021"]
         self.assertEqual(pair["maps"], ["spider_man"])
         self.assertEqual({report["reasons"][key]["kind"]: report["reasons"][key]["state"]

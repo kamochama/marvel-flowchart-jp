@@ -1,0 +1,26 @@
+{
+  "lanes": [
+    {"lane_id": "nat", "label_ja": "ナターシャ", "work_ids": ["captain-america-civil-war-2016", "black-widow-2021"]},
+    {"lane_id": "clint", "label_ja": "クリントとマヤ", "work_ids": ["avengers-endgame-2019", "hawkeye-2021", "echo-2024"]},
+    {"lane_id": "matt", "label_ja": "ボーン・アゲイン", "work_ids": ["daredevil-born-again-s1-2025", "daredevil-born-again-s2-2026", "daredevil-born-again-s3-tba"]},
+    {"lane_id": "jen", "label_ja": "ジェニファー", "work_ids": ["she-hulk-attorney-at-law-2022"]},
+    {"lane_id": "frank", "label_ja": "パニッシャー", "work_ids": ["the-punisher-one-last-kill-2026-05-12"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-daredevil-born-again-s1-2025-daredevil-born-again-s2-2026-sequel", "explanation_ja": "マットとフィスクの物語は第2シーズンへ。"},
+    {"fact_id": "work-relation-daredevil-born-again-s2-2026-daredevil-born-again-s3-tba-sequel", "explanation_ja": "発表時の第3シーズンへの続き。"}
+  ],
+  "links": [
+    {"source": "captain-america-civil-war-2016", "target": "black-widow-2021", "fact_kind": "aftermath", "explanation_ja": "ナターシャがチームの対立を経て家族の問題に向き合う。"},
+    {"source": "avengers-endgame-2019", "target": "hawkeye-2021", "fact_kind": "aftermath", "explanation_ja": "戦いを終えたクリントが過去と向き合う。"},
+    {"source": "hawkeye-2021", "target": "echo-2024", "fact_kind": "spinoff", "explanation_ja": "マヤが主役のシリーズへ。"},
+    {"source": "echo-2024", "target": "daredevil-born-again-s1-2025", "fact_kind": "story_link", "explanation_ja": "マヤの物語からフィスクの動きを追う参考。"},
+    {"source": "she-hulk-attorney-at-law-2022", "target": "daredevil-born-again-s1-2025", "fact_kind": "story_link", "explanation_ja": "ジェニファーの物語にも登場するマットを知る参考。"},
+    {"source": "daredevil-born-again-s2-2026", "target": "the-punisher-one-last-kill-2026-05-12", "fact_kind": "crossover", "explanation_ja": "同じ街を舞台に、フランクに注目する道。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-hawkeye-2021-daredevil-born-again-s1-2025-lead-in", "note_ja": "フィスクの背景の接点。地図ではマヤの物語を経由してたどる。"}
+  ],
+  "watch_guidance": []
+}
