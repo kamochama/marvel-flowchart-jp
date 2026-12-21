@@ -24,9 +24,9 @@ class AtlasTests(unittest.TestCase):
         second = self.root / "second"
         build.build_atlas(ROOT, second)
         self.assertEqual((self.out / "coverage.json").read_bytes(), (second / "coverage.json").read_bytes())
-        for slug in ("spider_man", "avengers", "xmen", "daredevil", "mcu", "founders"):
+        for slug in ("spider_man", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels"):
             html = (self.out / ("index.html" if slug == "spider_man" else slug + ".html")).read_text("utf-8")
-            for page in ("index", "avengers", "xmen", "daredevil", "mcu", "founders"):
+            for page in ("index", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels"):
                 self.assertIn(f'href="{page}.html"', html)
             self.assertIn(f'data-graph="{slug}.json"', html)
             self.assertEqual((self.out / f"{slug}.json").read_bytes(), (second / f"{slug}.json").read_bytes())
@@ -86,7 +86,8 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(report["works"]["spider-man-homecoming-2017"], ["spider_man", "mcu"])
         self.assertEqual(report["pairs"]["edge-thor-2011-the-avengers-2012"]["maps"], ["avengers", "mcu"])
         self.assertEqual(report["works"]["iron-man-3-2013"], ["founders"])
-        self.assertEqual(report["works"]["guardians-of-the-galaxy-2014"], [])
+        self.assertEqual(report["works"]["guardians-of-the-galaxy-2014"], ["space"])
+        self.assertEqual(report["works"]["blade-1998-1998"], [])
         pair = report["pairs"]["edge-spider-man-3-2007-spider-man-no-way-home-2021"]
         self.assertEqual(pair["maps"], ["spider_man"])
         self.assertEqual({report["reasons"][key]["kind"]: report["reasons"][key]["state"]

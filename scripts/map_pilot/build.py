@@ -10,7 +10,7 @@ from pathlib import Path
 from string import Template
 
 from .coverage import compare_maps
-from .model import load_pilot
+from .model import load_pilot, read_table
 
 
 def write_database(model: dict, destination: Path) -> None:
@@ -54,6 +54,8 @@ MAPS = {
     "avengers": ("アベンジャーズ", "チーム結成までを、好きなヒーローからたどれます。"),
     "founders": ("トニーとスティーブ", "それぞれの単独作からチームへ。2人の道をシビル・ウォーまでたどれます。"),
     "mcu": ("MCUの中心線", "チームの戦いを中心に、ソーとピーターの道が交わります。"),
+    "space": ("ガーディアンズ", "『リミックス』からチームの続き、アベンジャーズとの合流、グルートの短編へ。"),
+    "marvels": ("マーベルズ", "キャロルとカマラ、それぞれの物語が交わります。"),
     "xmen": ("X-MEN", "ローガンを追う道と、若い世代へつながる道。線は物語の見方を示しています。"),
     "daredevil": ("デアデビル", "旧シリーズをたどるか、ボーン・アゲインから始めるかを選べます。"),
 }
@@ -75,7 +77,8 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
         for key, (label, _) in MAPS.items():
             current = ' aria-current="page"' if key == slug else ""
             links.append(f'<a href="{page_name(key)}"{current}>{label}</a>')
-        navigation = '<nav aria-label="地図を切り替える">' + "".join(links) + "</nav>"
+        navigation = ('<details class="map-menu"><summary>地図を切り替える</summary>'
+                      '<nav aria-label="地図を切り替える">' + "".join(links) + "</nav></details>")
     name, hint = MAPS[slug]
     template = Template((repo_root / "views/map_pilot/index.html").read_text(encoding="utf-8"))
     html = template.substitute(title=f"{name}の相関図", navigation=navigation, graph=f"{stem}.json",
@@ -93,7 +96,15 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
         if atlas:
             maps = {slug: load_pilot(repo_root, repo_root / f"data/map_pilot/{slug}.json") for slug in MAPS}
             report = compare_maps(repo_root, maps)
+            works = read_table(repo_root / "data/library/works.csv", "work_id")
+            search = [
+                {"id": key, "title": works[key]["title_ja"], "english": works[key]["title_en"],
+                 "aliases": works[key]["aliases_ja"],
+                 "maps": [{"page": page_name(name), "label": MAPS[name][0]} for name in names]}
+                for key, names in report["works"].items() if names
+            ]
             for slug, model in maps.items():
+                model["search"] = search
                 model["related_maps"] = {
                     work["work_id"]: [
                         {"page": page_name(other), "label": MAPS[other][0]}

@@ -16,7 +16,7 @@ CREATE TABLE lane_works (
 );
 CREATE TABLE relations (
     relation_id TEXT PRIMARY KEY,
-    kind TEXT NOT NULL CHECK (kind IN ('sequel', 'crossover', 'assembly', 'series', 'story')),
+    kind TEXT NOT NULL CHECK (kind IN ('sequel', 'crossover', 'assembly', 'series', 'story', 'lore', 'side_story')),
     source_work_id TEXT REFERENCES works,
     target_work_id TEXT NOT NULL REFERENCES works,
     source_continuity_id TEXT,
@@ -44,7 +44,7 @@ CREATE TABLE edges (
     edge_id TEXT PRIMARY KEY,
     source_work_id TEXT NOT NULL REFERENCES works,
     target_work_id TEXT NOT NULL REFERENCES works,
-    kind TEXT NOT NULL CHECK (kind IN ('sequel', 'crossover', 'assembly', 'series', 'story')),
+    kind TEXT NOT NULL CHECK (kind IN ('sequel', 'crossover', 'assembly', 'series', 'story', 'lore', 'side_story')),
     relation_id TEXT NOT NULL REFERENCES relations,
     explanation_ja TEXT NOT NULL,
     anchor_note_ja TEXT NOT NULL,

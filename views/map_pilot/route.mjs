@@ -1,4 +1,5 @@
-const kinds = new Set(['sequel', 'crossover', 'character_context', 'assembly', 'series', 'story']);
+const directOnly = new Set(['crossover', 'lore', 'side_story']);
+const kinds = new Set(['sequel', 'character_context', 'assembly', 'series', 'story', ...directOnly]);
 
 export function createRouteResolver(graph) {
   const known = new Set(graph.works.map(work => work.work_id));
@@ -13,7 +14,7 @@ export function createRouteResolver(graph) {
     if (!kinds.has(kind)) throw new Error(`unknown edge kind: ${kind}`);
     seenEdges.add(edge_id);
     if (kind === 'character_context') continue;
-    const index = kind === 'crossover' ? crossing : paths;
+    const index = directOnly.has(kind) ? crossing : paths;
     if (!index.has(target_work_id)) index.set(target_work_id, []);
     index.get(target_work_id).push(edge);
   }
@@ -45,7 +46,7 @@ export function createRouteResolver(graph) {
     return { workIds, edgeIds };
   }
 
-  // Only the selected work may open an inter-world crossing.
+  // Only the selected work may open an inter-world crossing or a background link.
   for (const [target, incoming] of crossing) {
     for (const edge of incoming) {
       if (collectPaths([edge.source_work_id]).workIds.has(target)) {
@@ -58,8 +59,12 @@ export function createRouteResolver(graph) {
     if (selected === null) return { workIds: [], edgeIds: [] };
     if (!known.has(selected)) throw new Error(`unknown work: ${selected}`);
     const arrivals = crossing.get(selected) ?? [];
-    const { workIds, edgeIds } = collectPaths([selected, ...arrivals.map(edge => edge.source_work_id)]);
-    for (const edge of arrivals) edgeIds.add(edge.edge_id);
+    const origins = arrivals.filter(edge => edge.kind === 'crossover').map(edge => edge.source_work_id);
+    const { workIds, edgeIds } = collectPaths([selected, ...origins]);
+    for (const edge of arrivals) {
+      workIds.add(edge.source_work_id);
+      edgeIds.add(edge.edge_id);
+    }
     return { workIds: [...workIds].sort(), edgeIds: [...edgeIds].sort() };
   };
 }

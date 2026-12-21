@@ -1,10 +1,11 @@
 {
   "lanes": [
-    {"lane_id": "asgard", "label_ja": "ソー", "work_ids": ["thor-2011", "thor-the-dark-world-2013", "thor-ragnarok-2017"]},
+    {"lane_id": "asgard", "label_ja": "ソー", "work_ids": ["thor-2011", "thor-the-dark-world-2013", "thor-ragnarok-2017", "thor-love-and-thunder-2022"]},
     {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["the-avengers-2012", "avengers-age-of-ultron-2015", "captain-america-civil-war-2016", "avengers-infinity-war-2018", "avengers-endgame-2019"]},
     {"lane_id": "peter", "label_ja": "スパイダーマン", "work_ids": ["spider-man-homecoming-2017", "spider-man-far-from-home-2019", "spider-man-no-way-home-2021"]}
   ],
   "sequels": [
+    {"fact_id": "work-relation-thor-ragnarok-2017-thor-love-and-thunder-2022-sequel", "explanation_ja": "ソーの単独作をもう一本たどる。"},
     {"fact_id": "work-relation-thor-2011-thor-the-dark-world-2013-sequel", "explanation_ja": "ソーの単独作を続けて観る。"},
     {"fact_id": "work-relation-thor-the-dark-world-2013-thor-ragnarok-2017-sequel", "explanation_ja": "アスガルドをめぐるソーの物語が続く。"},
     {"fact_id": "work-relation-the-avengers-2012-avengers-age-of-ultron-2015-sequel", "explanation_ja": "結成したチームが再び集まる。"},

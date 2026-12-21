@@ -44,6 +44,13 @@ test('character_context_does_not_propagate', () => {
   assertCase(resolve, raimi);
 });
 
+test('a background link stops at its source and does not become a prerequisite', () => {
+  const key = 'the-amazing-spider-man-2-2014';
+  const resolve = createRouteResolver(withEdge('lore', key, 'spider-man-2-2004'));
+  assertCase(resolve, raimi);
+  assert.deepEqual(resolve('spider-man-2-2004').workIds, ['spider-man-2-2004', 'spider-man-2002', key]);
+});
+
 test('crossovers_encountered_in_predecessors_do_not_propagate', () => {
   const resolve = createRouteResolver(withEdge('crossover', 'the-amazing-spider-man-2-2014', 'spider-man-2-2004'));
   assertCase(resolve, raimi);

@@ -7,6 +7,29 @@ import { mountMap } from '../../views/map_pilot/app.mjs';
 import { createRouteResolver } from '../../views/map_pilot/route.mjs';
 
 const load = slug => JSON.parse(readFileSync(join(process.env.ATLAS_DIR, slug + '.json'), 'utf8'));
+test('search opens the work on every applicable map and clears with Escape', () => {
+  const { root } = fixture(390);
+  mountMap(root, load('space'));
+  const field = descendants(root).find(node => node.tagName === 'input');
+  assert.ok(field, 'missing search field');
+  const results = () => descendants(root).filter(node => node.className === 'search-hit')
+    .map(node => node.getAttribute('href')).sort();
+  const search = query => {
+    field.value = query;
+    field.dispatchEvent(new Event('input'));
+    return results();
+  };
+  assert.deepEqual(search('のーうぇい ほーむ'), [
+    'index.html?work=spider-man-no-way-home-2021', 'mcu.html?work=spider-man-no-way-home-2021']);
+  assert.deepEqual(search('ＧＵＡＲＤＩＡＮＳ of the Galaxy Vol 2'), [
+    'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
+  assert.deepEqual(search('???'), []);
+  assert.deepEqual(search('該当なし'), []);
+  assert.equal(search('エンドゲーム').length, 3);
+  field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  assert.deepEqual(results(), []);
+  assert.equal(field.value, '');
+});
 test('story links from the team are identified before opening details', () => {
   for (const [slug, target] of [['mcu', 'spider-man-homecoming-2017'], ['mcu', 'spider-man-far-from-home-2019'],
     ['founders', 'captain-america-civil-war-2016']]) {
@@ -18,7 +41,7 @@ test('story links from the team are identified before opening details', () => {
 });
 
 test('curves clear unrelated cards in tall and short simulated grid rows', () => {
-  for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil']) {
+  for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels']) {
     for (const width of [390, 1080]) {
       const { root, setWidth } = fixture(width);
       mountMap(root, load(slug));
@@ -112,7 +135,22 @@ const reunion = [...iron, steve,
   'sequel:the-avengers-2012:avengers-age-of-ultron-2015',
   'story:iron-man-3-2013:avengers-age-of-ultron-2015',
   'assembly:captain-america-the-winter-soldier-2014:avengers-age-of-ultron-2015'];
+const guardians = 'sequel:guardians-of-the-galaxy-2014:guardians-of-the-galaxy-vol-2-2017';
+const battle = 'sequel:avengers-infinity-war-2018:avengers-endgame-2019';
 for (const [slug, target, expected] of [
+  ['space', 'avengers-endgame-2019', [guardians, battle,
+    'assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018']],
+  ['space', 'guardians-of-the-galaxy-vol-3-2023', [guardians,
+    'story:guardians-of-the-galaxy-vol-2-2017:the-guardians-of-the-galaxy-holiday-special-2022',
+    'story:the-guardians-of-the-galaxy-holiday-special-2022:guardians-of-the-galaxy-vol-3-2023']],
+  ['space', 'i-am-groot-s1-2022', ['side_story:guardians-of-the-galaxy-vol-2-2017:i-am-groot-s1-2022']],
+  ['space', 'i-am-groot-s2-2023', ['series:i-am-groot-s1-2022:i-am-groot-s2-2023']],
+  ['marvels', 'avengers-endgame-2019', [battle, 'assembly:captain-marvel-2019:avengers-endgame-2019']],
+  ['marvels', 'the-marvels-2023', ['sequel:captain-marvel-2019:the-marvels-2023',
+    'story:ms-marvel-2022:the-marvels-2023']],
+  ['marvels', 'secret-invasion-2023', ['lore:captain-marvel-2019:secret-invasion-2023']],
+  ['mcu', 'thor-love-and-thunder-2022', ['sequel:thor-2011:thor-the-dark-world-2013',
+    'sequel:thor-the-dark-world-2013:thor-ragnarok-2017', 'sequel:thor-ragnarok-2017:thor-love-and-thunder-2022']],
   ['founders', 'iron-man-3-2013', iron],
   ['founders', 'captain-america-the-winter-soldier-2014', [steve]],
   ['founders', 'avengers-age-of-ultron-2015', reunion],
@@ -135,7 +173,7 @@ for (const [slug, target, expected] of [
   ['daredevil', born, []],
   ['daredevil', 'daredevil-born-again-s2-2026', ['sequel:daredevil-born-again-s1-2025:daredevil-born-again-s2-2026']],
 ]) {
-  test('independent route and lit map for ' + target, () => {
+  test('independent route and lit map for ' + slug + '/' + target, () => {
     const graph = load(slug);
     const expectedWorks = [...new Set([target, ...expected.flatMap(id => id.split(':').slice(1))])].sort();
     assert.deepEqual(createRouteResolver(graph)(target), { workIds: expectedWorks, edgeIds: [...expected].sort() });

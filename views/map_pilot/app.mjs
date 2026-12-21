@@ -4,6 +4,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 const kinds = {
   sequel: '同じ系列の続編', crossover: '別の世界からの合流', character_context: '人物の共有',
   assembly: '登場人物の合流', story: '物語のつながり', series: 'シリーズをたどる',
+  lore: '世界設定の背景',
+  side_story: '視聴の寄り道',
 };
 
 function mapLayout(graph) {
@@ -25,6 +27,13 @@ function mapLayout(graph) {
     return ranks.get(id);
   }
   const last = Math.max(...graph.works.map(work => rank(work.work_id)));
+  // Keep a terminal side story out of a longer sibling's approach to a junction.
+  for (const [id, next] of outgoing) {
+    if (!next.length && incoming.get(id).length === 1) {
+      const siblings = outgoing.get(incoming.get(id)[0]);
+      ranks.set(id, Math.max(...siblings.map(rank)));
+    }
+  }
   // Work backwards so a short branch lines up just before its first meeting.
   // A placement change must never add a connection or change the route.
   for (const id of [...ranks.keys()].reverse()) {
@@ -114,6 +123,45 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
   panel.replaceChildren(...contents);
 }
 
+function searchPanel(doc, works) {
+  const panel = element(doc, 'section', 'work-search');
+  panel.setAttribute('role', 'search');
+  const input = element(doc, 'input');
+  input.setAttribute('type', 'search');
+  input.setAttribute('aria-label', 'すべての地図から作品を検索');
+  input.setAttribute('placeholder', '作品名を検索（日本語・英語）');
+  const results = element(doc, 'div', 'search-results');
+  const status = element(doc, 'p', 'search-status');
+  status.setAttribute('aria-live', 'polite');
+  function normalize(value) {
+    return value.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/gu,
+      ch => String.fromCodePoint(ch.codePointAt(0) + 96)).replace(/[^\p{L}\p{N}]/gu, '');
+  }
+  const index = works.map(work => ({
+    work, keys: [work.title, work.english, ...work.aliases.split('|')].map(normalize),
+  }));
+  function update() {
+    const query = normalize(input.value);
+    const matches = query ? index.filter(item => item.keys.some(key => key.includes(query))) : [];
+    status.textContent = !query ? '' : matches.length ? matches.length + '作品' : 'この地図集には見つかりませんでした。';
+    results.replaceChildren(...matches.flatMap(({ work }) => work.maps.map(map => {
+      const hit = element(doc, 'a', 'search-hit', work.title);
+      hit.setAttribute('href', map.page + '?work=' + encodeURIComponent(work.id));
+      hit.append(element(doc, 'span', '', map.label + ' →'));
+      return hit;
+    })));
+  }
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      input.value = '';
+      update();
+    }
+  });
+  panel.append(input, status, results);
+  return panel;
+}
+
 export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
   const doc = root.ownerDocument;
@@ -201,7 +249,9 @@ export function mountMap(root, graph, initialWork = null) {
 
   for (const edge of graph.edges) {
     const source = laneByWork.get(edge.source_work_id);
-    if (edge.kind === 'story' && source !== laneByWork.get(edge.target_work_id)) {
+    if (edge.kind === 'side_story') {
+      buttons.get(edge.target_work_id).append(element(doc, 'span', 'work-context', kinds.side_story));
+    } else if (edge.kind === 'story' && source !== laneByWork.get(edge.target_work_id)) {
       buttons.get(edge.target_work_id).append(element(doc, 'span', 'work-context', lanes.get(source).label_ja + 'との接点'));
     }
   }
@@ -225,6 +275,7 @@ export function mountMap(root, graph, initialWork = null) {
   const direction = element(doc, 'span', 'map-direction');
   if (graph.edges.some(e => e.kind === 'sequel')) legend.append(element(doc, 'span', 'legend-sequel', kinds.sequel));
   if (graph.edges.some(e => e.kind === 'crossover')) legend.append(element(doc, 'span', 'legend-crossover', kinds.crossover));
+  if (graph.edges.some(e => e.kind === 'lore')) legend.append(element(doc, 'span', 'legend-lore', kinds.lore));
   if (graph.relations.some(r => ['story', 'assembly', 'series'].includes(r.kind) && !isProvisional(r))) {
     legend.append(element(doc, 'span', 'legend-story', '物語の接点'));
   }
@@ -239,7 +290,8 @@ export function mountMap(root, graph, initialWork = null) {
     note.setAttribute('data-fact-id', row.id);
     return note;
   });
-  root.replaceChildren(...notes, frame, legend, status, panel);
+  const search = graph.search ? [searchPanel(doc, graph.search)] : [];
+  root.replaceChildren(...search, ...notes, frame, legend, status, panel);
   let drag = null;
   let dragged = false;
   board.addEventListener('pointerdown', event => {
