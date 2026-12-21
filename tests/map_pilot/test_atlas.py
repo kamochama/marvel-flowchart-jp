@@ -68,9 +68,12 @@ class AtlasTests(unittest.TestCase):
         build.build_atlas(ROOT, self.out)
         self.assertTrue((self.out / "atlas.html").exists())
         graph = read_json(self.out / "atlas.json")
-        self.assertEqual([lane["lane_id"] for lane in graph["lanes"]],
-                         ["tva", "fox", "team", "guardians", "peter"])
-        detail_graphs = [read_json(self.out / f"{slug}.json") for slug in ("mcu", "space", "tva", "xmen")]
+        lanes = {lane["lane_id"]: lane["work_ids"] for lane in graph["lanes"]}
+        self.assertEqual(list(lanes).index("team"), len(lanes) // 2)
+        self.assertEqual(lanes["team"][0], "iron-man-2008")
+        self.assertTrue({"the-avengers-2012", "avengers-endgame-2019", "avengers-doomsday-2026-12-18"} <= set(lanes["team"]))
+        detail_graphs = [read_json(file) for file in self.out.glob("*.json")
+                         if file.name not in {"atlas.json", "coverage.json"}]
         for edge in graph["edges"]:
             self.assertTrue(any(edge in region["edges"] for region in detail_graphs), edge)
             self.assertTrue(any(graph["related_maps"].get(edge["target_work_id"], [])))

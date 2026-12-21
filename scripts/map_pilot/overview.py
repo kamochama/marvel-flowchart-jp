@@ -31,11 +31,19 @@ def project_overview(config_path: Path, maps: dict) -> dict:
             relation_id = edge["relation_id"]
             relations[relation_id] = region_relations[relation_id]
 
+    main = config["main_lane_id"]
+    trunk = next((lane for lane in lanes if lane["lane_id"] == main), None)
+    if trunk is None:
+        raise ValueError(f"invalid overview main lane: {main}")
+    milestones = config["milestones"]
+    if not set(milestones) <= set(trunk["work_ids"]) or len(set(milestones)) != len(milestones):
+        raise ValueError("overview milestones must be distinct works on the main lane")
     cautions = {}
     for graph in maps.values():
         for row in graph["inventory"]:
             if row["kind"] == "work_caution" and row["id"] in works:
                 cautions[row["id"]] = row
-    return {"schema_version": 1, "works": list(works.values()), "lanes": lanes,
+    return {"schema_version": 1, "main_lane_id": main, "milestones": milestones,
+            "works": list(works.values()), "lanes": lanes,
             "relations": list(relations.values()), "edges": list(edges.values()), "watch_guidance": [],
             "inventory": list(cautions.values())}
