@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path
 
 from scripts.map_pilot import build
+from scripts.map_pilot.model import CanonicalFacts, guide_link
 from tests.map_pilot.test_build import ROOT, edit_csv, read_json
 
 
@@ -24,9 +25,11 @@ class AtlasTests(unittest.TestCase):
         second = self.root / "second"
         build.build_atlas(ROOT, second)
         self.assertEqual((self.out / "coverage.json").read_bytes(), (second / "coverage.json").read_bytes())
-        for slug in ("spider_man", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels"):
+        slugs = ("spider_man", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels",
+                 "magic", "witches", "tva", "what_if", "quantum")
+        for slug in slugs:
             html = (self.out / ("index.html" if slug == "spider_man" else slug + ".html")).read_text("utf-8")
-            for page in ("index", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels"):
+            for page in ("index", *slugs[1:]):
                 self.assertIn(f'href="{page}.html"', html)
             self.assertIn(f'data-graph="{slug}.json"', html)
             self.assertEqual((self.out / f"{slug}.json").read_bytes(), (second / f"{slug}.json").read_bytes())
@@ -46,6 +49,42 @@ class AtlasTests(unittest.TestCase):
                     self.assertEqual(row, ("unmapped", "legacy_seed"))
         with self.assertRaisesRegex(ValueError, "output"):
             build.build_atlas(ROOT, self.out)
+
+    def test_multiverse_connections_have_reviewed_support_without_asserting_travel(self):
+        build.build_atlas(ROOT, self.out)
+        for slug, first, second in (
+            ("magic", "spider-man-no-way-home-2021", "doctor-strange-in-the-multiverse-of-madness-2022"),
+            ("tva", "loki-s2-2023", "deadpool-wolverine-2024"),
+        ):
+            self.assertTrue((self.out / f"{slug}.json").exists(), slug)
+            graph = read_json(self.out / f"{slug}.json")
+            bridges = [r for r in graph["relations"] if r["kind"] == "bridge"]
+            self.assertEqual([(r["source_work_id"], r["target_work_id"]) for r in bridges], [(first, second)])
+            self.assertEqual([ref["fact_table"] for ref in bridges[0]["fact_refs"]], ["work_relations.csv"])
+            ref = bridges[0]["fact_refs"][0]
+            self.assertEqual(ref["verification_status"], "source_verified")
+            self.assertTrue(ref["sources"] and ref["reviews"])
+            self.assertNotIn("entity_id", bridges[0])
+            self.assertNotIn("source_continuity_id", bridges[0])
+        vision = next(work for work in read_json(self.out / "witches.json")["works"]
+                      if work["work_id"] == "visionquest-2026-10-14")
+        self.assertEqual(vision["release_label"], "発表時の予定")
+
+    def test_bridge_cannot_masquerade_as_a_character_crossing_or_reuse_an_unreviewed_claim(self):
+        facts = CanonicalFacts(ROOT)
+        config = read_json(ROOT / "data/map_pilot/tva.json")
+        item = next(link for link in config["links"] if link.get("bridge"))
+        members = {work: lane["lane_id"] for lane in config["lanes"] for work in lane["work_ids"]}
+        fact = facts.row("work_relations.csv", "work-relation-loki-s2-2023-deadpool-wolverine-2024-crossover")
+        with self.assertRaisesRegex(ValueError, "invalid story reference"):
+            guide_link(facts, dict(item, bridge=False), members)
+        for key, value in (("verification_status", "legacy_seed"), ("verification_status", "superseded"),
+                           ("directness", "indirect"), ("continuity_scope", "uncertain_return_continuity")):
+            original = fact[key]
+            fact[key] = value
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, "invalid multiverse"):
+                guide_link(facts, item, members)
+            fact[key] = original
 
     def test_seed_link_with_different_endpoint_or_inactive_support_stops_entire_build(self):
         for folder in ("data/library", "data/map_pilot", "views/map_pilot"):

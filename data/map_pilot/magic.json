@@ -1,0 +1,20 @@
+{
+  "lanes": [
+    {"lane_id": "peter", "label_ja": "ピーター", "work_ids": ["spider-man-no-way-home-2021"]},
+    {"lane_id": "strange", "label_ja": "ストレンジ", "work_ids": ["doctor-strange-2016", "doctor-strange-in-the-multiverse-of-madness-2022"]},
+    {"lane_id": "wanda", "label_ja": "ワンダ", "work_ids": ["wandavision-2021"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-doctor-strange-2016-doctor-strange-in-the-multiverse-of-madness-2022-sequel", "explanation_ja": "ストレンジの単独作を続けて観る。"}
+  ],
+  "links": [
+    {"source": "spider-man-no-way-home-2021", "target": "doctor-strange-in-the-multiverse-of-madness-2022", "fact_kind": "crossover", "bridge": true, "explanation_ja": "ピーターのためにストレンジが使った魔術の余波を追う。"},
+    {"source": "wandavision-2021", "target": "doctor-strange-in-the-multiverse-of-madness-2022", "fact_kind": "story_link", "explanation_ja": "ワンダが経験したことを知ると、彼女の行動の背景が分かる。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": [
+    {"target_work_id": "doctor-strange-in-the-multiverse-of-madness-2022", "lane_id": "strange", "role": "continue_series", "note_ja": "主人公の出発点が気になるなら第1作から。"},
+    {"target_work_id": "doctor-strange-in-the-multiverse-of-madness-2022", "lane_id": "wanda", "role": "optional_context", "note_ja": "ワンダに注目するなら『ワンダヴィジョン』から。"}
+  ]
+}

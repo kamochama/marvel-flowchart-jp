@@ -1,0 +1,17 @@
+{
+  "lanes": [
+    {"lane_id": "witch", "label_ja": "ワンダから始まる三部作", "work_ids": ["wandavision-2021", "agatha-all-along-2024", "visionquest-2026-10-14"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "wandavision-2021", "target": "agatha-all-along-2024", "fact_kind": "spinoff", "explanation_ja": "ワンダの物語から、アガサが主役の作品へ。"},
+    {"source": "agatha-all-along-2024", "target": "visionquest-2026-10-14", "fact_kind": "sequel", "explanation_ja": "三部作の第2作から最終作へ。劇中の時間順は示していません。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-wandavision-2021-visionquest-2026-10-14-sequel", "note_ja": "三部作の始点と終点を結ぶ根拠。地図ではアガサを経由する。"}
+  ],
+  "watch_guidance": [
+    {"target_work_id": "visionquest-2026-10-14", "lane_id": "witch", "role": "continue_series", "note_ja": "三部作の入口は『ワンダヴィジョン』です。"}
+  ]
+}

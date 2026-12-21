@@ -100,7 +100,7 @@ body {
   stroke: var(--route);
   stroke-width: 2.5;
 }
-.map-lines :is([data-kind="crossover"], [data-kind="story"], [data-kind="assembly"], [data-kind="series"]) { stroke-dasharray: 7 5; }
+.map-lines :is([data-kind="crossover"], [data-kind="story"], [data-kind="assembly"], [data-kind="series"], [data-kind="spinoff"], [data-kind="bridge"]) { stroke-dasharray: 7 5; }
 .map-lines [data-review="legacy_seed"] { stroke-dasharray: 1 5; stroke-linecap: round; }
 .map-lines [data-kind="lore"] { stroke-dasharray: 9 4 2 4; }
 .map-board[data-has-selection="true"] .map-lines [data-lit="false"] { stroke: var(--rule); stroke-width: 1.4; }

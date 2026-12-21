@@ -157,13 +157,20 @@ def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dic
     fact = facts.row("work_relations.csv", fact_id)
     map_kind = {"crossover": "assembly", "sequel": "series", "lead_in": "story",
                 "story_link": "story", "aftermath": "story", "world_lore": "lore"}.get(kind)
+    if kind == "spinoff" and fact["verification_status"] == "source_verified":
+        map_kind = "spinoff"
+    if item.get("bridge"):
+        if (kind != "crossover" or fact["continuity_scope"] != "multiverse"
+                or fact["directness"] != "direct" or fact["verification_status"] != "source_verified"):
+            raise ValueError(f"invalid multiverse reference: {fact_id}")
+        map_kind = "bridge"
     if item.get("side_story"):
         if kind != "story_link" or fact["directness"] != "indirect":
             raise ValueError(f"invalid side story: {fact_id}")
         map_kind = "side_story"
     if (not map_kind or source not in membership or target not in membership or source == target
             or (fact["source_work_id"], fact["target_work_id"], fact["relation_kind"]) != (source, target, kind)
-            or fact["continuity_scope"] != "same_or_intended"
+            or (map_kind != "bridge" and fact["continuity_scope"] != "same_or_intended")
             or fact["verification_status"] not in {"legacy_seed", "source_verified"}):
         raise ValueError(f"invalid story reference: {fact_id}")
     relation = {"relation_id": fact_id, "kind": map_kind, "source_work_id": source, "target_work_id": target,
@@ -196,6 +203,8 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
             work = facts.row("works.csv", work_id)
             date = work["release_sort_date"]
             works.append({"work_id": work_id, "title_ja": work["title_ja"], "year": int(date[:4]) if date else None})
+            if work["status"] == "announced/upcoming":
+                works[-1]["release_label"] = "発表時の予定"
             inventory.append({"kind": "work", "id": work_id, "disposition": "from_existing_fact",
                               "note_ja": "works.csv の作品IDに対応する。"})
 

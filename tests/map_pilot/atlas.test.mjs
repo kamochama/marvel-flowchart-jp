@@ -20,12 +20,13 @@ test('search opens the work on every applicable map and clears with Escape', () 
     return results();
   };
   assert.deepEqual(search('のーうぇい ほーむ'), [
-    'index.html?work=spider-man-no-way-home-2021', 'mcu.html?work=spider-man-no-way-home-2021']);
+    'index.html?work=spider-man-no-way-home-2021', 'magic.html?work=spider-man-no-way-home-2021',
+    'mcu.html?work=spider-man-no-way-home-2021']);
   assert.deepEqual(search('ＧＵＡＲＤＩＡＮＳ of the Galaxy Vol 2'), [
     'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
   assert.deepEqual(search('???'), []);
   assert.deepEqual(search('該当なし'), []);
-  assert.equal(search('エンドゲーム').length, 3);
+  assert.equal(search('エンドゲーム').length, 5);
   field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   assert.deepEqual(results(), []);
   assert.equal(field.value, '');
@@ -41,7 +42,8 @@ test('story links from the team are identified before opening details', () => {
 });
 
 test('curves clear unrelated cards in tall and short simulated grid rows', () => {
-  for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels']) {
+  for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels',
+    'magic', 'witches', 'tva', 'what_if', 'quantum']) {
     for (const width of [390, 1080]) {
       const { root, setWidth } = fixture(width);
       mountMap(root, load(slug));
@@ -137,7 +139,28 @@ const reunion = [...iron, steve,
   'assembly:captain-america-the-winter-soldier-2014:avengers-age-of-ultron-2015'];
 const guardians = 'sequel:guardians-of-the-galaxy-2014:guardians-of-the-galaxy-vol-2-2017';
 const battle = 'sequel:avengers-infinity-war-2018:avengers-endgame-2019';
+const loki = ['story:avengers-endgame-2019:loki-s1-2021', 'sequel:loki-s1-2021:loki-s2-2023'];
+const wasp = ['assembly:ant-man-2015:captain-america-civil-war-2016',
+  'story:captain-america-civil-war-2016:ant-man-and-the-wasp-2018',
+  'sequel:ant-man-2015:ant-man-and-the-wasp-2018'];
 for (const [slug, target, expected] of [
+  ['magic', 'doctor-strange-in-the-multiverse-of-madness-2022', [
+    'sequel:doctor-strange-2016:doctor-strange-in-the-multiverse-of-madness-2022',
+    'bridge:spider-man-no-way-home-2021:doctor-strange-in-the-multiverse-of-madness-2022',
+    'story:wandavision-2021:doctor-strange-in-the-multiverse-of-madness-2022']],
+  ['witches', 'visionquest-2026-10-14', ['spinoff:wandavision-2021:agatha-all-along-2024',
+    'series:agatha-all-along-2024:visionquest-2026-10-14']],
+  ['tva', 'loki-s2-2023', loki],
+  ['tva', 'deadpool-wolverine-2024', [...loki,
+    'bridge:loki-s2-2023:deadpool-wolverine-2024',
+    'sequel:deadpool-2016:deadpool-2-2018', 'story:deadpool-2-2018:deadpool-wolverine-2024',
+    'story:logan-2017:deadpool-wolverine-2024']],
+  ['what_if', 'marvel-zombies-s1-2025', ['spinoff:what-if-s1-2021:marvel-zombies-s1-2025']],
+  ['what_if', 'what-if-s3-2024', ['series:what-if-s1-2021:what-if-s2-2023','series:what-if-s2-2023:what-if-s3-2024']],
+  ['quantum', 'avengers-endgame-2019', [...wasp, 'story:ant-man-and-the-wasp-2018:avengers-endgame-2019']],
+  ['quantum', 'ant-man-and-the-wasp-quantumania-2023', [...wasp,
+    'sequel:ant-man-and-the-wasp-2018:ant-man-and-the-wasp-quantumania-2023',
+    'lore:avengers-endgame-2019:ant-man-and-the-wasp-quantumania-2023']],
   ['space', 'avengers-endgame-2019', [guardians, battle,
     'assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018']],
   ['space', 'guardians-of-the-galaxy-vol-3-2023', [guardians,
@@ -188,6 +211,10 @@ for (const [slug, target, expected] of [
       assert.deepEqual(lit('data-work-id'), expectedWorks);
       assert.deepEqual(lit('data-edge-id'), [...expected].sort());
       const nodes = all.filter(n => n.getAttribute('data-work-id'));
+      if (slug === 'quantum') {
+        const card = nodes.find(n => n.getAttribute('data-work-id') === 'ant-man-and-the-wasp-quantumania-2023');
+        assert.ok(card.children.some(n => n.textContent.includes('背景は出典確認中')));
+      }
       if (slug === 'mcu') {
         const iw = nodes.find(n => n.getAttribute('data-work-id') === 'avengers-infinity-war-2018');
         assert.notEqual(iw.style.get('grid-column'), '1 / -1', 'Peter’s ongoing line needs its own column');
