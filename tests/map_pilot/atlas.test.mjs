@@ -47,6 +47,7 @@ test('overview shows the routes into Deadpool & Wolverine and links to their det
   const nodes = descendants(root);
   const lit = nodes.filter(n => n.getAttribute('data-lit') === 'true').map(n => n.getAttribute('data-edge-id'));
   assert.ok(lit.includes('bridge:loki-s2-2023:deadpool-wolverine-2024'));
+  assert.ok(!lit.includes('sequel:loki-s1-2021:loki-s2-2023'));
   assert.ok(lit.includes('story:logan-2017:deadpool-wolverine-2024'));
   assert.ok(lit.includes('series:the-wolverine-2013:logan-2017'));
   const logan = nodes.find(n => n.getAttribute('data-work-id') === 'logan-2017');
@@ -166,9 +167,7 @@ for (const [slug, target, expected] of [
   ['legacy_films', 'blade-mcu-tba-tba', []],
   ['legacy_tv', 'runaways-20172019', ['assembly:cloak-dagger-20182019:runaways-20172019']],
   ['future', 'avengers-doomsday-2026-12-18', [
-    'story:avengers-endgame-2019:avengers-doomsday-2026-12-18',
     'story:thunderbolts-new-avengers-2025:avengers-doomsday-2026-12-18',
-    'bridge:thunderbolts-new-avengers-2025:the-fantastic-four-first-steps-2025',
     'bridge:the-fantastic-four-first-steps-2025:avengers-doomsday-2026-12-18']],
   ['wakanda', 'ironheart-2025', ['story:avengers-age-of-ultron-2015:captain-america-civil-war-2016',
     'story:captain-america-civil-war-2016:black-panther-2018',
@@ -198,7 +197,7 @@ for (const [slug, target, expected] of [
   ['witches', 'visionquest-2026-10-14', ['spinoff:wandavision-2021:agatha-all-along-2024',
     'series:agatha-all-along-2024:visionquest-2026-10-14']],
   ['tva', 'loki-s2-2023', loki],
-  ['tva', 'deadpool-wolverine-2024', [...loki,
+  ['tva', 'deadpool-wolverine-2024', [
     'bridge:loki-s2-2023:deadpool-wolverine-2024',
     'sequel:deadpool-2016:deadpool-2-2018', 'story:deadpool-2-2018:deadpool-wolverine-2024',
     'story:logan-2017:deadpool-wolverine-2024']],

@@ -87,10 +87,13 @@ def page_name(slug: str) -> str:
     return "index.html" if slug == "spider_man" else f"{slug}.html"
 
 
-def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool) -> None:
+def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool, public: bool) -> None:
     stem = slug if atlas else "graph"
-    if slug != OVERVIEW:
+    if slug != OVERVIEW and not public:
         write_database(model, staged / (f"{slug}.sqlite" if atlas else "map.sqlite"))
+    if public:
+        model = dict(model, inventory=[row for row in model["inventory"]
+                                      if row["kind"] in {"work_caution", "map_caution"}])
     (staged / f"{stem}.json").write_bytes(
         (json.dumps(model, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     )
@@ -110,12 +113,16 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
         name, hint = MAPS[slug]
         title = f"{name}の相関図"
         hint += " 作品を選ぶと、そこまでの道筋が光ります。"
+    if public:
+        navigation += '<a class="overview-link" href="../index.html">従来の相関図・予習プラン</a>'
     template = Template((repo_root / "views/map_pilot/index.html").read_text(encoding="utf-8"))
     html = template.substitute(title=title, navigation=navigation, graph=f"{stem}.json", hint=hint)
     (staged / page_name(slug)).write_bytes(html.encode("utf-8"))
 
 
-def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
+def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: bool = False) -> None:
+    if public and not atlas:
+        raise ValueError("public output requires atlas")
     if out_dir.exists() or out_dir.is_symlink():
         raise ValueError(f"output directory already exists: {out_dir}")
     out_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -141,13 +148,14 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
                         for other in report["works"][work["work_id"]] if other != slug
                     ] for work in model["works"]
                 }
-                write_map(repo_root, staged, slug, model, True)
-            (staged / "coverage.json").write_bytes(
-                (json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
-            )
+                write_map(repo_root, staged, slug, model, True, public)
+            if not public:
+                (staged / "coverage.json").write_bytes(
+                    (json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+                )
         else:
             model = load_pilot(repo_root, repo_root / "data/map_pilot/spider_man.json")
-            write_map(repo_root, staged, "spider_man", model, False)
+            write_map(repo_root, staged, "spider_man", model, False, False)
         assets = repo_root / "views/map_pilot"
         for name in ("style.css", "route.mjs", "app.mjs"):
             shutil.copyfile(assets / name, staged / name)
@@ -162,10 +170,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument("--atlas", action="store_true", help="Build all linked regional maps")
+    parser.add_argument("--public", action="store_true", help="Write only the static Pages files")
     parser.add_argument("--out", type=Path, required=True, help="A new output directory")
     args = parser.parse_args()
     try:
-        build_pilot(args.repo_root, args.out, atlas=args.atlas)
+        build_pilot(args.repo_root, args.out, atlas=args.atlas, public=args.public)
     except (OSError, ValueError, sqlite3.Error) as exc:
         parser.exit(1, f"{exc}\n")
 

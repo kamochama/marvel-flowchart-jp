@@ -36,6 +36,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Atlas build failed' }
 
 [全体地図を開く](http://127.0.0.1:8766/atlas.html)。生成したフォルダでは個別地図のJSONとSQLiteを同じ名前で照合できます。全体地図は個別地図から選んだ線を使います。既存の作品IDを使用します。
 
+## GitHub Pages用の生成
+
+GitHub Pagesでは `map/atlas.html` が新しい相関図の入口です。従来の相関図と予習プランはルートの `index.html` から利用できます。
+
+```powershell
+$MapOut = Join-Path (Get-Location) ('.superpowers/public-' + [guid]::NewGuid())
+& $MarvelPython -B -m scripts.map_pilot.build --repo-root . --atlas --public --out $MapOut
+```
+
+公開用の出力先は未使用のフォルダを指定します。生成物の差分を確認してから `map/` に反映します。CIは新規出力と公開ファイルの一致を検査します。SQLiteと監査用の集計は開発用ビルドで確認できます。
+
 検索では全131作品の日本語のタイトル、別名、英語名で絞り込めます。複数の地図に登場する作品は行き先を選べます。ひらがなとカタカナ、全角と半角の違いを吸収します。Escapeで検索結果を閉じます。
 
 世界設定の接点は一点鎖線です。直接選択した作品から背景となる作品まで1本だけたどり、さらにその前作へは進みません。

@@ -9,6 +9,11 @@ on:
       - 'data/derived/**'
       - 'data/content_audit/**'
       - 'scripts/library_v5/**'
+      - 'data/map_pilot/**'
+      - 'scripts/map_pilot/**'
+      - 'tests/map_pilot/**'
+      - 'views/map_pilot/**'
+      - 'map/**'
       - 'tests/library_v5/**'
       - 'views/flowchart/**'
       - 'index.html'
@@ -19,6 +24,25 @@ permissions:
   contents: read
 
 jobs:
+  map-preview-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test map coverage, provenance and navigation
+        run: python -B -m unittest discover -s tests/map_pilot -q
+      - name: Verify checked-in Pages output
+        shell: bash
+        run: |
+          stage="$(mktemp -d)"
+          python -B -m scripts.map_pilot.build --atlas --public --out "$stage/map"
+          diff --recursive --brief "$stage/map" map
+
   test:
     runs-on: ubuntu-latest
     steps:

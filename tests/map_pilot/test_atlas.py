@@ -53,6 +53,17 @@ class AtlasTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "output"):
             build.build_atlas(ROOT, self.out)
 
+    def test_public_files_have_a_working_entry_and_exclude_internal_outputs(self):
+        build.build_pilot(ROOT, self.out, atlas=True, public=True)
+        self.assertEqual({f.suffix for f in self.out.iterdir()}, {".html", ".json", ".mjs", ".css"})
+        self.assertFalse((self.out / "coverage.json").exists())
+        html = (self.out / "atlas.html").read_text("utf-8")
+        self.assertIn('href="../index.html"', html)
+        self.assertIn('href="sony.html"', html)
+        graph = read_json(self.out / "atlas.json")
+        self.assertEqual(len(graph["search"]), 131)
+        self.assertTrue(all(row["kind"] in {"work_caution", "map_caution"} for row in graph["inventory"]))
+
     def test_atlas_projects_only_relations_already_available_in_detail_maps(self):
         build.build_atlas(ROOT, self.out)
         self.assertTrue((self.out / "atlas.html").exists())
