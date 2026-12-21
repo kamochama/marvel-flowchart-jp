@@ -67,6 +67,11 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
   const heading = element(doc, 'h2', '', target.title_ja);
   const guides = graph.watch_guidance.filter(guide => guide.target_work_id === selected);
   const contents = [heading];
+  for (const map of graph.related_maps?.[selected] ?? []) {
+    const link = element(doc, 'a', 'map-transfer', map.label + 'でこの作品を見る →');
+    link.setAttribute('href', map.page + '?work=' + encodeURIComponent(selected));
+    contents.push(link);
+  }
   if (guides.length) {
     const list = element(doc, 'ul', 'watch-guidance');
     for (const guide of guides) {
@@ -107,7 +112,7 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
   panel.replaceChildren(...contents);
 }
 
-export function mountMap(root, graph) {
+export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
   const doc = root.ownerDocument;
   const resolve = createRouteResolver(graph);
@@ -173,7 +178,7 @@ export function mountMap(root, graph) {
       const junction = junctions.has(id);
       const split = outgoing.get(id).length > 1;
       const level = ranks.get(id);
-      const wide = junction && [...ranks.values()].filter(rank => rank === level).length === 1;
+      const wide = junction && level === last && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
       if (wide) button.setAttribute('data-wide', 'true');
       const meta = [work.year, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
@@ -226,8 +231,29 @@ export function mountMap(root, graph) {
     return note;
   });
   root.replaceChildren(...notes, frame, legend, status, panel);
+  let drag = null;
+  let dragged = false;
+  board.addEventListener('pointerdown', event => {
+    dragged = false;
+    if (event.target !== board || event.pointerType !== 'mouse' || event.button !== 0
+        || frame.scrollWidth <= frame.clientWidth) return;
+    drag = { id: event.pointerId, x: event.clientX, left: frame.scrollLeft };
+    board.setPointerCapture?.(event.pointerId);
+  });
+  board.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const delta = drag.x - event.clientX;
+    if (!dragged && Math.abs(delta) < 5) return;
+    dragged = true;
+    frame.scrollLeft = drag.left + delta;
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    board.addEventListener(type, event => {
+      if (drag?.id === event.pointerId) drag = null;
+    });
+  }
   board.addEventListener('click', event => {
-    if (event.target === board) select(null);
+    if (event.target === board && !dragged) select(null);
   });
 
   function draw() {
@@ -244,6 +270,7 @@ export function mountMap(root, graph) {
       direction.textContent = vertical ? '下へたどる ↓' : '右へたどる →';
     }
     const outer = board.getBoundingClientRect();
+    board.setAttribute('data-pannable', String(!vertical && frame.scrollWidth > frame.clientWidth));
     if (!outer.width || !outer.height) return;
     lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
     const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
@@ -279,10 +306,12 @@ export function mountMap(root, graph) {
     }
   }
 
-  select(null);
+  select(works.has(initialWork) ? initialWork : null);
   draw();
+  if (selected) buttons.get(selected).scrollIntoView?.({ block: 'nearest', inline: 'center' });
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
+  observer.observe(frame);
   for (const button of buttons.values()) observer.observe(button);
   return { select };
 }
@@ -291,7 +320,7 @@ async function start(root) {
   try {
     const response = await fetch(new URL(root.getAttribute('data-graph'), import.meta.url));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    mountMap(root, await response.json());
+    mountMap(root, await response.json(), new URL(location.href).searchParams.get('work'));
   } catch (error) {
     console.error(error);
     const notice = element(root.ownerDocument, 'p', '', '相関図を読み込めませんでした。開発用サーバーから開いてください。');

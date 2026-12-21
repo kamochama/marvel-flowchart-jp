@@ -155,7 +155,8 @@ def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dic
     source, target, kind = item["source"], item["target"], item["fact_kind"]
     fact_id = f"work-relation-{source}-{target}-{kind.replace('_', '-')}"
     fact = facts.row("work_relations.csv", fact_id)
-    map_kind = {"crossover": "assembly", "sequel": "series", "lead_in": "story", "aftermath": "story"}.get(kind)
+    map_kind = {"crossover": "assembly", "sequel": "series", "lead_in": "story",
+                "story_link": "story", "aftermath": "story"}.get(kind)
     if (not map_kind or source not in membership or target not in membership or source == target
             or (fact["source_work_id"], fact["target_work_id"], fact["relation_kind"]) != (source, target, kind)
             or fact["continuity_scope"] != "same_or_intended"

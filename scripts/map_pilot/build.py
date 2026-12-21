@@ -52,6 +52,7 @@ def write_database(model: dict, destination: Path) -> None:
 MAPS = {
     "spider_man": ("スパイダーマン", "3人のスパイダーマンはどこで出会う？"),
     "avengers": ("アベンジャーズ", "チーム結成までを、好きなヒーローからたどれます。"),
+    "mcu": ("MCUの中心線", "チームの戦いを中心に、ソーとピーターの道が交わります。"),
     "xmen": ("X-MEN", "ローガンを追う道と、若い世代へつながる道。線は物語の見方を示しています。"),
     "daredevil": ("デアデビル", "旧シリーズをたどるか、ボーン・アゲインから始めるかを選べます。"),
 }
@@ -61,8 +62,7 @@ def page_name(slug: str) -> str:
     return "index.html" if slug == "spider_man" else f"{slug}.html"
 
 
-def write_map(repo_root: Path, staged: Path, slug: str, atlas: bool) -> dict:
-    model = load_pilot(repo_root, repo_root / f"data/map_pilot/{slug}.json")
+def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool) -> None:
     stem = slug if atlas else "graph"
     write_database(model, staged / (f"{slug}.sqlite" if atlas else "map.sqlite"))
     (staged / f"{stem}.json").write_bytes(
@@ -80,7 +80,6 @@ def write_map(repo_root: Path, staged: Path, slug: str, atlas: bool) -> dict:
     html = template.substitute(title=f"{name}の相関図", navigation=navigation, graph=f"{stem}.json",
                                hint=hint + " 作品を選ぶと、そこまでの道筋が光ります。")
     (staged / page_name(slug)).write_bytes(html.encode("utf-8"))
-    return model
 
 
 def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
@@ -91,13 +90,22 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
         staged = Path(temporary) / "output"
         staged.mkdir()
         if atlas:
-            maps = {slug: write_map(repo_root, staged, slug, True) for slug in MAPS}
+            maps = {slug: load_pilot(repo_root, repo_root / f"data/map_pilot/{slug}.json") for slug in MAPS}
             report = compare_maps(repo_root, maps)
+            for slug, model in maps.items():
+                model["related_maps"] = {
+                    work["work_id"]: [
+                        {"page": page_name(other), "label": MAPS[other][0]}
+                        for other in report["works"][work["work_id"]] if other != slug
+                    ] for work in model["works"]
+                }
+                write_map(repo_root, staged, slug, model, True)
             (staged / "coverage.json").write_bytes(
                 (json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
             )
         else:
-            write_map(repo_root, staged, "spider_man", False)
+            model = load_pilot(repo_root, repo_root / "data/map_pilot/spider_man.json")
+            write_map(repo_root, staged, "spider_man", model, False)
         assets = repo_root / "views/map_pilot"
         for name in ("style.css", "route.mjs", "app.mjs"):
             shutil.copyfile(assets / name, staged / name)

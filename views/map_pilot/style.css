@@ -42,10 +42,21 @@ body {
 .page-heading nav a[aria-current] { background: var(--mcu); color: var(--page); font-weight: 700; }
 .page-heading nav a:hover { box-shadow: inset 0 0 0 1px var(--mcu); }
 .map-frame { overflow-x: auto; }
+.map-transfer {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .6rem .85rem;
+  margin: 0 .6rem .6rem 0;
+  color: var(--mcu);
+  background: var(--tile);
+  border-radius: .6rem;
+}
 .map-caution { color: #f5cf8a; margin: -.5rem 0 1rem; font-size: .88rem; }
 .work-caution { color: #f5cf8a; font-size: .75rem; }
 
 .map-board {
+  user-select: none;
   position: relative;
   display: grid;
   --column-gap: clamp(1.25rem, 3vw, 2.25rem);
@@ -58,6 +69,8 @@ body {
   border-radius: 1rem;
   background: var(--panel);
 }
+.map-board[data-pannable="true"] { cursor: grab; }
+.map-board[data-pannable="true"]:active { cursor: grabbing; }
 .map-lines {
   position: absolute;
   inset: 0;

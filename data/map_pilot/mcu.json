@@ -1,0 +1,31 @@
+{
+  "lanes": [
+    {"lane_id": "asgard", "label_ja": "ソー", "work_ids": ["thor-2011", "thor-the-dark-world-2013", "thor-ragnarok-2017"]},
+    {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["the-avengers-2012", "avengers-age-of-ultron-2015", "captain-america-civil-war-2016", "avengers-infinity-war-2018", "avengers-endgame-2019"]},
+    {"lane_id": "peter", "label_ja": "スパイダーマン", "work_ids": ["spider-man-homecoming-2017", "spider-man-far-from-home-2019", "spider-man-no-way-home-2021"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-thor-2011-thor-the-dark-world-2013-sequel", "explanation_ja": "ソーの単独作を続けて観る。"},
+    {"fact_id": "work-relation-thor-the-dark-world-2013-thor-ragnarok-2017-sequel", "explanation_ja": "アスガルドをめぐるソーの物語が続く。"},
+    {"fact_id": "work-relation-the-avengers-2012-avengers-age-of-ultron-2015-sequel", "explanation_ja": "結成したチームが再び集まる。"},
+    {"fact_id": "work-relation-avengers-infinity-war-2018-avengers-endgame-2019-sequel", "explanation_ja": "インフィニティ・ウォーの結末を受けた続編。"},
+    {"fact_id": "work-relation-spider-man-homecoming-2017-spider-man-far-from-home-2019-sequel", "explanation_ja": "ピーターの高校生活とヒーローとしての成長を追う。"},
+    {"fact_id": "work-relation-spider-man-far-from-home-2019-spider-man-no-way-home-2021-sequel", "explanation_ja": "前作の結末から続くピーターの物語。"}
+  ],
+  "links": [
+    {"source": "thor-2011", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "ソーがチームに参加する。"},
+    {"source": "thor-the-dark-world-2013", "target": "avengers-age-of-ultron-2015", "fact_kind": "crossover", "explanation_ja": "ソーが再び仲間と合流する。"},
+    {"source": "avengers-age-of-ultron-2015", "target": "captain-america-civil-war-2016", "fact_kind": "aftermath", "explanation_ja": "チームの活動がもたらした影響を追う。"},
+    {"source": "captain-america-civil-war-2016", "target": "spider-man-homecoming-2017", "fact_kind": "story_link", "explanation_ja": "チームの戦いに参加したピーターの日常へ。"},
+    {"source": "captain-america-civil-war-2016", "target": "avengers-infinity-war-2018", "fact_kind": "crossover", "explanation_ja": "チームの分裂を背景に新たな脅威に立ち向かう。"},
+    {"source": "thor-ragnarok-2017", "target": "avengers-infinity-war-2018", "fact_kind": "crossover", "explanation_ja": "ソーたちの旅が大きな戦いにつながる。"},
+    {"source": "spider-man-homecoming-2017", "target": "avengers-infinity-war-2018", "fact_kind": "crossover", "explanation_ja": "ピーターも戦いに加わる。"},
+    {"source": "avengers-endgame-2019", "target": "spider-man-far-from-home-2019", "fact_kind": "aftermath", "explanation_ja": "大きな戦いの後、ピーターが向き合う変化を知る。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": [
+    {"target_work_id": "spider-man-homecoming-2017", "lane_id": "peter", "role": "optional_context", "note_ja": "ピーターに興味があればここから。チームとの出会いは『シビル・ウォー』で描かれます。"},
+    {"target_work_id": "spider-man-far-from-home-2019", "lane_id": "team", "role": "optional_context", "note_ja": "ピーターの身の回りの変化を知りたい人は『エンドゲーム』へ。"}
+  ]
+}
