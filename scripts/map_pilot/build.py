@@ -134,19 +134,24 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
             maps = {slug: load_pilot(repo_root, repo_root / f"data/map_pilot/{slug}.json") for slug in MAPS}
             report = compare_maps(repo_root, maps)
             works = read_table(repo_root / "data/library/works.csv", "work_id")
+            overview = project_overview(repo_root / "data/map_pilot/overview.json", maps)
+            overview_ids = {work["work_id"] for work in overview["works"]}
+            destinations = {
+                key: ([{"page": page_name(OVERVIEW), "label": "全体地図"}] if key in overview_ids else [])
+                + [{"page": page_name(name), "label": MAPS[name][0]} for name in names]
+                for key, names in report["works"].items() if names
+            }
             search = [
                 {"id": key, "title": works[key]["title_ja"], "english": works[key]["title_en"],
                  "aliases": works[key]["aliases_ja"],
-                 "maps": [{"page": page_name(name), "label": MAPS[name][0]} for name in names]}
-                for key, names in report["works"].items() if names
+                 "maps": links}
+                for key, links in destinations.items()
             ]
-            overview = project_overview(repo_root / "data/map_pilot/overview.json", maps)
             for slug, model in {**maps, OVERVIEW: overview}.items():
                 model["search"] = search
                 model["related_maps"] = {
                     work["work_id"]: [
-                        {"page": page_name(other), "label": MAPS[other][0]}
-                        for other in report["works"][work["work_id"]] if other != slug
+                        link for link in destinations[work["work_id"]] if link["page"] != page_name(slug)
                     ] for work in model["works"]
                 }
                 write_map(repo_root, staged, slug, model, True, public)
