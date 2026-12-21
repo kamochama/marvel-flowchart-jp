@@ -56,22 +56,58 @@ function element(doc, tag, className, text) {
   return node;
 }
 
-function edgePath(source, target, board, vertical, fraction) {
-  const gap = 5;
-  if (vertical) {
-    const x1 = source.left + source.width / 2 - board.left;
-    const y1 = source.bottom - board.top + gap;
-    const x2 = target.left + target.width * fraction - board.left;
-    const y2 = target.top - board.top - gap;
-    const mid = (y1 + y2) / 2;
-    return `M${x1},${y1} C${x1},${mid} ${x2},${mid} ${x2},${y2}`;
+function routeCurve(from, to, bendStart, bendEnd) {
+  return [from, [bendStart, from[1]], [bendEnd, to[1]], to];
+}
+
+function clearsCards(curve, cards) {
+  const [a, b, c, d] = curve;
+  for (let i = 1; i < 100; i++) {
+    const t = i / 100;
+    const u = 1 - t;
+    const at = axis => u ** 3 * a[axis] + 3 * u * u * t * b[axis] + 3 * u * t * t * c[axis] + t ** 3 * d[axis];
+    const x = at(0), y = at(1);
+    if (cards.some(box => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) return false;
   }
-  const x1 = source.right - board.left + gap;
-  const y1 = source.top + source.height / 2 - board.top;
-  const x2 = target.left - board.left - gap;
-  const y2 = target.top + target.height * fraction - board.top;
-  const mid = (x1 + x2) / 2;
-  return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
+  return true;
+}
+
+function edgePath(source, target, board, vertical, fraction, obstacles) {
+  const gap = 5;
+  // Route in one coordinate system, then rotate axes for the vertical view.
+  const from = vertical ? [source.bottom + gap, source.left + source.width / 2]
+    : [source.right + gap, source.top + source.height / 2];
+  const to = vertical ? [target.top - gap, target.left + target.width * fraction]
+    : [target.left - gap, target.top + target.height * fraction];
+  const middle = (from[0] + to[0]) / 2;
+  const normal = routeCurve(from, to, middle, middle);
+  let chosen = [normal];
+  if (obstacles.length) {
+    const boxes = vertical
+      ? obstacles.map(box => ({ left: box.top, right: box.bottom, top: box.left, bottom: box.right }))
+      : obstacles;
+    const available = boxes.filter(box => box.right >= from[0] && box.left <= to[0]);
+    if (!clearsCards(normal, available)) {
+      const bends = new Set([middle, from[0] + 4, to[0] - 4]);
+      for (const box of available) {
+        bends.add(box.left - 5);
+        bends.add(box.right + 5);
+      }
+      for (const turn of [...bends].sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))) {
+        if (turn <= from[0] || turn >= to[0]) continue;
+        const a = [Math.max(from[0], turn - 3), from[1]];
+        const b = [Math.min(to[0], turn + 3), to[1]];
+        const candidate = [routeCurve(from, a, from[0], a[0]), routeCurve(a, b, turn, turn),
+          routeCurve(b, to, b[0], to[0])];
+        if (candidate.every(segment => clearsCards(segment, available))) {
+          chosen = candidate;
+          break;
+        }
+      }
+    }
+  }
+  const format = ([u, v]) => vertical ? `${v - board.left},${u - board.top}` : `${u - board.left},${v - board.top}`;
+  return `M${format(from)} ${chosen.map(curve => 'C' + curve.slice(1).map(format).join(' ')).join(' ')}`;
 }
 
 function appendReasons(doc, panel, selected, route, graph, works, lanes, relations) {
@@ -206,12 +242,21 @@ export function mountMap(root, graph, initialWork = null) {
   const paths = new Map();
   const { ranks, incoming, outgoing, last } = mapLayout(graph);
   const junctions = new Set([...incoming].filter(([, sources]) => sources.length > 1).map(([id]) => id));
-  const colors = ['var(--raimi)', 'var(--mcu)', 'var(--webb)', '#e6c67a'];
-  const laneColors = new Map(graph.lanes.map((lane, i) => [lane.lane_id, colors[i % colors.length]]));
+  const mainLane = graph.main_lane_id;
+  const colors = mainLane
+    ? ['#bca4f4', '#dd9cca', '#f3cc7e', '#6ee0bc', 'var(--mcu)', '#ffa789', '#ff8496', '#79d8de', '#ebdd9b']
+    : ['var(--raimi)', 'var(--mcu)', 'var(--webb)', '#e6c67a'];
+  const laneColors = new Map(graph.lanes.map((lane, i) =>
+    [lane.lane_id, lane.lane_id === mainLane ? 'var(--mcu)' : colors[i % colors.length]]));
   const slots = [];
   const phoneWidth = doc.defaultView.matchMedia('(max-width: 680px)');
   let vertical;
   let selected = null;
+  const rail = mainLane ? element(doc, 'div', 'main-rail') : null;
+  if (rail) {
+    rail.setAttribute('aria-hidden', 'true');
+    board.append(rail);
+  }
 
   graph.lanes.forEach((lane, laneIndex) => {
     const number = laneIndex + 1;
@@ -227,12 +272,13 @@ export function mountMap(root, graph, initialWork = null) {
       button.setAttribute('type', 'button');
       button.setAttribute('data-work-id', id);
       button.setAttribute('data-lane', lane.lane_id);
+      if (lane.lane_id === mainLane) button.setAttribute('data-main-route', 'true');
       button.style.setProperty('--route', laneColors.get(lane.lane_id));
       const entry = lane.entry_work_id === id;
       const junction = junctions.has(id);
       const split = outgoing.get(id).length > 1;
       const level = ranks.get(id);
-      const wide = junction && level === last && incoming.get(id).every(source => ranks.get(source) === level - 1)
+      const wide = !mainLane && junction && level === last && incoming.get(id).every(source => ranks.get(source) === level - 1)
         && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
       if (wide) button.setAttribute('data-wide', 'true');
@@ -270,6 +316,9 @@ export function mountMap(root, graph, initialWork = null) {
     path.setAttribute('data-edge-id', edge.edge_id);
     path.setAttribute('data-kind', edge.kind);
     path.setAttribute('data-lane', laneByWork.get(edge.source_work_id));
+    if (laneByWork.get(edge.source_work_id) === mainLane && laneByWork.get(edge.target_work_id) === mainLane) {
+      path.setAttribute('data-main-route', 'true');
+    }
     path.style.setProperty('--route', laneColors.get(laneByWork.get(edge.source_work_id)));
     if (isProvisional(relations.get(edge.relation_id))) path.setAttribute('data-review', 'legacy_seed');
     path.setAttribute('marker-end', 'url(#pilot-map-arrow)');
@@ -299,7 +348,21 @@ export function mountMap(root, graph, initialWork = null) {
     return note;
   });
   const search = graph.search ? [searchPanel(doc, graph.search)] : [];
-  root.replaceChildren(...search, ...notes, frame, legend, status, panel);
+  const milestones = graph.milestones?.length ? element(doc, 'nav', 'milestones') : null;
+  if (milestones) {
+    milestones.setAttribute('aria-label', 'MCUの主な合流点');
+    for (const id of graph.milestones) {
+      const jump = element(doc, 'button', '', works.get(id).title_ja);
+      jump.setAttribute('type', 'button');
+      jump.setAttribute('data-jump-work', id);
+      jump.addEventListener('click', () => {
+        select(id);
+        buttons.get(id).scrollIntoView?.({ block: 'nearest', inline: 'center' });
+      });
+      milestones.append(jump);
+    }
+  }
+  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), frame, legend, status, panel);
   let drag = null;
   let dragged = false;
   board.addEventListener('pointerdown', event => {
@@ -340,6 +403,11 @@ export function mountMap(root, graph, initialWork = null) {
         node.style.setProperty('grid-column', String(column));
         node.style.setProperty('grid-row', String(row));
       }
+      if (rail) {
+        const axis = laneIndex.get(mainLane) + 1;
+        rail.style.setProperty('grid-column', vertical ? String(axis) : '1 / -1');
+        rail.style.setProperty('grid-row', vertical ? '1 / -1' : `${2 * axis - 1} / span 2`);
+      }
     }
     const outer = board.getBoundingClientRect();
     const overflow = frame.scrollWidth > frame.clientWidth;
@@ -354,7 +422,10 @@ export function mountMap(root, graph, initialWork = null) {
     for (const edge of graph.edges) {
       const sources = incoming.get(edge.target_work_id);
       const fraction = (sources.indexOf(edge.source_work_id) + 1) / (sources.length + 1);
-      const d = edgePath(boxes.get(edge.source_work_id), boxes.get(edge.target_work_id), outer, vertical, fraction);
+      const source = boxes.get(edge.source_work_id);
+      const target = boxes.get(edge.target_work_id);
+      const obstacles = mainLane ? [...boxes.values()].filter(box => box !== source && box !== target) : [];
+      const d = edgePath(source, target, outer, vertical, fraction, obstacles);
       paths.get(edge.edge_id).setAttribute('d', d);
     }
   }
@@ -386,6 +457,11 @@ export function mountMap(root, graph, initialWork = null) {
   select(works.has(initialWork) ? initialWork : null);
   draw();
   if (selected) buttons.get(selected).scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  else if (mainLane && vertical && frame.scrollWidth > frame.clientWidth) {
+    const entry = buttons.get(lanes.get(mainLane).entry_work_id).getBoundingClientRect();
+    const viewport = frame.getBoundingClientRect();
+    frame.scrollLeft += entry.left + entry.width / 2 - viewport.left - frame.clientWidth / 2;
+  }
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
   observer.observe(frame);

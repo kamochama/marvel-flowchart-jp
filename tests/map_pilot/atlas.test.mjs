@@ -54,6 +54,39 @@ test('overview shows the routes into Deadpool & Wolverine and links to their det
   assert.ok(logan.children.some(n => n.textContent === '時間軸未確定'));
   assert.ok(nodes.some(n => n.getAttribute('href') === 'tva.html?work=deadpool-wolverine-2024'));
 });
+test('overview converges on MCU milestones from distinct branches', () => {
+  const resolve = createRouteResolver(load('atlas'));
+  const initial = resolve('the-avengers-2012').edgeIds;
+  assert.ok(initial.includes('sequel:iron-man-2008:iron-man-2-2010'));
+  assert.ok(initial.includes('assembly:thor-2011:the-avengers-2012'));
+  const middle = resolve('avengers-infinity-war-2018').edgeIds;
+  for (const id of [
+    'assembly:thor-ragnarok-2017:avengers-infinity-war-2018',
+    'assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018',
+    'assembly:black-panther-2018:avengers-infinity-war-2018',
+    'assembly:spider-man-homecoming-2017:avengers-infinity-war-2018',
+  ]) assert.ok(middle.includes(id), id);
+  const late = resolve('avengers-endgame-2019').edgeIds;
+  assert.ok(late.includes('story:ant-man-and-the-wasp-2018:avengers-endgame-2019'));
+  assert.ok(late.includes('assembly:captain-marvel-2019:avengers-endgame-2019'));
+  const future = resolve('avengers-doomsday-2026-12-18').edgeIds;
+  assert.ok(future.includes('bridge:the-fantastic-four-first-steps-2025:avengers-doomsday-2026-12-18'));
+  assert.ok(!future.some(id => id.includes('deadpool-wolverine-2024')));
+});
+test('a milestone selects the central work and reveals its incoming branches', () => {
+  const {root} = fixture(390);
+  mountMap(root, load('atlas'));
+  const id = 'avengers-infinity-war-2018';
+  const all = descendants(root);
+  const jump = all.find(n => n.getAttribute('data-jump-work') === id);
+  assert.ok(jump);
+  jump.dispatchEvent(new Event('click'));
+  const selected = all.find(n => n.getAttribute('aria-pressed') === 'true');
+  assert.equal(selected.getAttribute('data-work-id'), id);
+  assert.equal(selected.getAttribute('data-main-route'), 'true');
+  assert.ok(all.some(n => n.getAttribute('data-edge-id') ===
+    'assembly:black-panther-2018:avengers-infinity-war-2018' && n.getAttribute('data-lit') === 'true'));
+});
 
 test('curves clear unrelated cards in tall and short simulated grid rows', () => {
   for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels',
@@ -83,15 +116,18 @@ test('curves clear unrelated cards in tall and short simulated grid rows', () =>
       for (const path of all.filter(n => n.getAttribute('data-edge-id'))) {
         const id = path.getAttribute('data-edge-id');
         const points = path.getAttribute('d').slice(1).split(/[ ,C]+/).map(Number);
-        assert.equal(points.length, 8);
-        for (let k = 0; k <= 100; k++) {
-          const t = k / 100, s = 1 - t;
-          const at = i => s**3 * points[i] + 3*s*s*t * points[i+2] + 3*s*t*t * points[i+4] + t**3 * points[i+6];
-          const x = at(0), y = at(1);
-          for (const card of cards) {
-            const box = card.getBoundingClientRect();
-            assert.ok(x < box.left || x > box.right || y < box.top || y > box.bottom,
-              [width, id, card.getAttribute('data-work-id')].join(' '));
+        assert.equal((points.length - 2) % 6, 0);
+        for (let start = 0; start + 7 < points.length; start += 6) {
+          for (let k = 0; k <= 100; k++) {
+            const t = k / 100, s = 1 - t;
+            const at = i => s**3 * points[start+i] + 3*s*s*t * points[start+i+2]
+              + 3*s*t*t * points[start+i+4] + t**3 * points[start+i+6];
+            const x = at(0), y = at(1);
+            for (const card of cards) {
+              const box = card.getBoundingClientRect();
+              assert.ok(x < box.left || x > box.right || y < box.top || y > box.bottom,
+                [width, id, card.getAttribute('data-work-id')].join(' '));
+            }
           }
         }
       }

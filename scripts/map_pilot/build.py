@@ -109,7 +109,7 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
                       '<nav aria-label="地図を切り替える">' + "".join(links) + "</nav></details>")
     if slug == OVERVIEW:
         title = "マーベル作品の相関図"
-        hint = "MCUの中心線と、ガーディアンズ、スパイダーマン、TVAの合流点。作品を選ぶと、そこまでの線が光ります。"
+        hint = "中央のMCUをたどると、各シリーズがどの作品で合流するか分かります。合流点を選ぶと、そこまでの道が光ります。"
     else:
         name, hint = MAPS[slug]
         title = f"{name}の相関図"
