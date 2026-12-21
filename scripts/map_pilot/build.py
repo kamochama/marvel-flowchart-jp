@@ -94,8 +94,9 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
     if public:
         model = dict(model, inventory=[row for row in model["inventory"]
                                       if row["kind"] in {"work_caution", "map_caution"}])
+    encoding = {"separators": (",", ":")} if public else {"indent": 2}
     (staged / f"{stem}.json").write_bytes(
-        (json.dumps(model, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        (json.dumps(model, ensure_ascii=False, sort_keys=True, **encoding) + "\n").encode("utf-8")
     )
     navigation = ""
     if atlas:
