@@ -1,8 +1,35 @@
-# スパイダーマン相関図の試作
+# 作品相関図の開発用プレビュー
+
+## 4つの地図を切り替えて試す
+
+地図の上で作品を選ぶと、そこまでの道筋と説明を確認できます。同じ作品か地図の余白を選ぶと解除します。PCでは右へ、幅680px以下では下へ進みます。
+
+| 地図 | 見どころ |
+| --- | --- |
+| スパイダーマン | 『ノー・ウェイ・ホーム』に集まる3系列 |
+| アベンジャーズ | 4人の入口からチーム結成まで。合流の4本は出典確認中 |
+| X-MEN | 『SAMURAI』からローガンを追う道と若い世代の物語に進む道。分岐は視聴上の選択肢 |
+| デアデビル | ディフェンダーズを経て旧S3に至る道と、ボーン・アゲインの別入口 |
+
+```powershell
+$MarvelPython = 'C:\Users\ataka\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
+$AtlasOut = Join-Path (Get-Location) ('.superpowers/atlas-' + [guid]::NewGuid())
+& $MarvelPython -B -m scripts.map_pilot.build --repo-root . --out $AtlasOut --atlas
+if ($LASTEXITCODE -ne 0) { throw 'Atlas build failed' }
+& $MarvelPython -B -m http.server 8766 --bind 127.0.0.1 --directory $AtlasOut
+```
+
+[4つの地図を開く](http://127.0.0.1:8766/)。生成したフォルダでは各地図のJSONとSQLiteを同じ名前で照合できます。既存の作品IDを使用します。正本と公開ファイルは読み取り専用です。
+
+各地図の `links` は、明示された2作品と関係種別が正本に一致する場合に限り使います。細かい点線は出典確認中の参考経路で、続編の確定や世界間移動を意味しません。確認済み続編は `sequels`、別世界からの合流は `crossovers` に分けています。
+
+`coverage.json` には現行の全作品・作品ペア・理由を記録します。個々の理由ごとに地図への採用を `mapped`、比較用の保持を `comparison`、残りを `pending` とします。複数の理由を持つ同じペアでも判定は別です。これは移行範囲の記録で、真偽や出典の監査結果は正本の各事実を参照してください。
+
+## スパイダーマン単独の試作
 
 初代・MCU版・アメイジングの8作品と7本の線を、現行の正本から組み立てる開発用プレビューです。作品を選ぶと前史が光り、もう一度選ぶと解除されます。横幅に応じて地図が横向き・縦向きに切り替わります。
 
-## PowerShellで起動
+### PowerShellで起動
 
 この作業ブランチのルートから実行します。出力先には未使用の名前を選んでください。
 

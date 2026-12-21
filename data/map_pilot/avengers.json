@@ -1,0 +1,24 @@
+{
+  "lanes": [
+    {"lane_id": "hulk", "label_ja": "ハルク", "work_ids": ["the-incredible-hulk-2008"]},
+    {"lane_id": "iron", "label_ja": "アイアンマン", "work_ids": ["iron-man-2008", "iron-man-2-2010", "the-avengers-2012"]},
+    {"lane_id": "thor", "label_ja": "ソー", "work_ids": ["thor-2011"]},
+    {"lane_id": "cap", "label_ja": "キャプテン", "work_ids": ["captain-america-the-first-avenger-2011"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-iron-man-2008-iron-man-2-2010-sequel", "explanation_ja": "トニー・スタークの物語の第2作。"}
+  ],
+  "links": [
+    {"source": "iron-man-2-2010", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "アイアンマンの単独作からチーム結成へ。"},
+    {"source": "the-incredible-hulk-2008", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "ブルース・バナーがハルクとしてチームに加わる。"},
+    {"source": "thor-2011", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "ソーとロキの関係を知ってから合流点へ。"},
+    {"source": "captain-america-the-first-avenger-2011", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "キャプテン・アメリカの出発点からチーム結成へ。"}
+  ],
+  "crossovers": [],
+  "watch_guidance": [
+    {"target_work_id": "the-avengers-2012", "lane_id": "iron", "role": "optional_context", "note_ja": "トニーの成長を追うなら第1作から。ほかの3人も、それぞれの入口から選べます。"}
+  ],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-iron-man-2-2010-thor-2011-world-lore", "note_ja": "コールソンの任務による背景の接点。チームに集まる各ヒーローの道筋では、ソーをアイアンマン2の続きとして扱わない。"}
+  ]
+}

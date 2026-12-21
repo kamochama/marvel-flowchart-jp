@@ -1,9 +1,9 @@
-const kinds = new Set(['sequel', 'crossover', 'character_context']);
+const kinds = new Set(['sequel', 'crossover', 'character_context', 'assembly', 'series', 'story']);
 
 export function createRouteResolver(graph) {
   const known = new Set(graph.works.map(work => work.work_id));
   if (known.size !== graph.works.length) throw new Error('duplicate work ID');
-  const sequel = new Map();
+  const paths = new Map();
   const crossing = new Map();
   const seenEdges = new Set();
   for (const edge of graph.edges) {
@@ -13,31 +13,31 @@ export function createRouteResolver(graph) {
     if (!kinds.has(kind)) throw new Error(`unknown edge kind: ${kind}`);
     seenEdges.add(edge_id);
     if (kind === 'character_context') continue;
-    const index = kind === 'sequel' ? sequel : crossing;
+    const index = kind === 'crossover' ? crossing : paths;
     if (!index.has(target_work_id)) index.set(target_work_id, []);
     index.get(target_work_id).push(edge);
   }
 
   const checked = new Set();
   const visiting = new Set();
-  function checkSequel(workId) {
-    if (visiting.has(workId)) throw new Error(`sequel cycle: ${workId}`);
+  function checkPath(workId) {
+    if (visiting.has(workId)) throw new Error(`route cycle: ${workId}`);
     if (checked.has(workId)) return;
     visiting.add(workId);
-    for (const edge of sequel.get(workId) ?? []) checkSequel(edge.source_work_id);
+    for (const edge of paths.get(workId) ?? []) checkPath(edge.source_work_id);
     visiting.delete(workId);
     checked.add(workId);
   }
-  for (const workId of known) checkSequel(workId);
+  for (const workId of known) checkPath(workId);
 
-  function collectSequels(pending) {
+  function collectPaths(pending) {
     const workIds = new Set();
     const edgeIds = new Set();
     while (pending.length) {
       const workId = pending.pop();
       if (workIds.has(workId)) continue;
       workIds.add(workId);
-      for (const edge of sequel.get(workId) ?? []) {
+      for (const edge of paths.get(workId) ?? []) {
         edgeIds.add(edge.edge_id);
         pending.push(edge.source_work_id);
       }
@@ -45,10 +45,10 @@ export function createRouteResolver(graph) {
     return { workIds, edgeIds };
   }
 
-  // A route may take one crossover followed by any number of sequels.
+  // Only the selected work may open an inter-world crossing.
   for (const [target, incoming] of crossing) {
     for (const edge of incoming) {
-      if (collectSequels([edge.source_work_id]).workIds.has(target)) {
+      if (collectPaths([edge.source_work_id]).workIds.has(target)) {
         throw new Error(`crossover cycle: ${edge.edge_id}`);
       }
     }
@@ -58,7 +58,7 @@ export function createRouteResolver(graph) {
     if (selected === null) return { workIds: [], edgeIds: [] };
     if (!known.has(selected)) throw new Error(`unknown work: ${selected}`);
     const arrivals = crossing.get(selected) ?? [];
-    const { workIds, edgeIds } = collectSequels([selected, ...arrivals.map(edge => edge.source_work_id)]);
+    const { workIds, edgeIds } = collectPaths([selected, ...arrivals.map(edge => edge.source_work_id)]);
     for (const edge of arrivals) edgeIds.add(edge.edge_id);
     return { workIds: [...workIds].sort(), edgeIds: [...edgeIds].sort() };
   };

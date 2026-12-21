@@ -7,7 +7,9 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from pathlib import Path
+from string import Template
 
+from .coverage import compare_maps
 from .model import load_pilot
 
 
@@ -47,31 +49,73 @@ def write_database(model: dict, destination: Path) -> None:
                        [dict(row, status=row.get("status")) for row in model["inventory"]])
 
 
-def build_pilot(repo_root: Path, out_dir: Path) -> None:
+MAPS = {
+    "spider_man": ("スパイダーマン", "3人のスパイダーマンはどこで出会う？"),
+    "avengers": ("アベンジャーズ", "チーム結成までを、好きなヒーローからたどれます。"),
+    "xmen": ("X-MEN", "ローガンを追う道と、若い世代へつながる道。線は物語の見方を示しています。"),
+    "daredevil": ("デアデビル", "旧シリーズをたどるか、ボーン・アゲインから始めるかを選べます。"),
+}
+
+
+def page_name(slug: str) -> str:
+    return "index.html" if slug == "spider_man" else f"{slug}.html"
+
+
+def write_map(repo_root: Path, staged: Path, slug: str, atlas: bool) -> dict:
+    model = load_pilot(repo_root, repo_root / f"data/map_pilot/{slug}.json")
+    stem = slug if atlas else "graph"
+    write_database(model, staged / (f"{slug}.sqlite" if atlas else "map.sqlite"))
+    (staged / f"{stem}.json").write_bytes(
+        (json.dumps(model, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    )
+    navigation = ""
+    if atlas:
+        links = []
+        for key, (label, _) in MAPS.items():
+            current = ' aria-current="page"' if key == slug else ""
+            links.append(f'<a href="{page_name(key)}"{current}>{label}</a>')
+        navigation = '<nav aria-label="地図を切り替える">' + "".join(links) + "</nav>"
+    name, hint = MAPS[slug]
+    template = Template((repo_root / "views/map_pilot/index.html").read_text(encoding="utf-8"))
+    html = template.substitute(title=f"{name}の相関図", navigation=navigation, graph=f"{stem}.json",
+                               hint=hint + " 作品を選ぶと、そこまでの道筋が光ります。")
+    (staged / page_name(slug)).write_bytes(html.encode("utf-8"))
+    return model
+
+
+def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
     if out_dir.exists() or out_dir.is_symlink():
         raise ValueError(f"output directory already exists: {out_dir}")
-    model = load_pilot(repo_root, repo_root / "data/map_pilot/spider_man.json")
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".map-pilot-", dir=out_dir.parent) as temporary:
         staged = Path(temporary) / "output"
         staged.mkdir()
-        write_database(model, staged / "map.sqlite")
-        (staged / "graph.json").write_bytes(
-            (json.dumps(model, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
-        )
+        if atlas:
+            maps = {slug: write_map(repo_root, staged, slug, True) for slug in MAPS}
+            report = compare_maps(repo_root, maps)
+            (staged / "coverage.json").write_bytes(
+                (json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+            )
+        else:
+            write_map(repo_root, staged, "spider_man", False)
         assets = repo_root / "views/map_pilot"
-        for name in ("index.html", "style.css", "route.mjs", "app.mjs"):
+        for name in ("style.css", "route.mjs", "app.mjs"):
             shutil.copyfile(assets / name, staged / name)
         staged.rename(out_dir)
+
+
+def build_atlas(repo_root: Path, out_dir: Path) -> None:
+    build_pilot(repo_root, out_dir, atlas=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path("."))
+    parser.add_argument("--atlas", action="store_true", help="Build all linked regional maps")
     parser.add_argument("--out", type=Path, required=True, help="A new output directory")
     args = parser.parse_args()
     try:
-        build_pilot(args.repo_root, args.out)
+        build_pilot(args.repo_root, args.out, atlas=args.atlas)
     except (OSError, ValueError, sqlite3.Error) as exc:
         parser.exit(1, f"{exc}\n")
 

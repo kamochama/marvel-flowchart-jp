@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>スパイダーマンの相関図</title>
+  <title>$title</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.mjs"></script>
 </head>
 <body>
   <header class="page-heading">
-    <h1>スパイダーマンの相関図</h1>
-    <p>気になる作品を選ぶと、そこまでの道筋が光ります。</p>
+    $navigation
+    <h1>$title</h1>
+    <p>$hint</p>
   </header>
-  <main id="pilot-map" aria-label="スパイダーマンの3系列">
+  <main id="pilot-map" data-graph="$graph" aria-label="$title">
     <p role="status">相関図を読み込んでいます。</p>
     <noscript>相関図の操作にはJavaScriptが必要です。</noscript>
   </main>

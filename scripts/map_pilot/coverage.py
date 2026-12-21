@@ -1,0 +1,87 @@
+"""Compare regional routes with the legacy projection without deriving any routes from it."""
+
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from .model import read_table
+
+
+def endpoints(row):
+    return row["source_work_id"], row["target_work_id"]
+
+
+def matches(reason, relation):
+    refs = {ref["fact_table"]: ref["fact_id"] for ref in relation["fact_refs"]}
+    if set(reason["support_fact_ids"].split("|")) != set(refs.values()):
+        return False
+    if relation["kind"] != "crossover":
+        return (reason["reason_kind"] == "explicit_relation"
+                and reason["relation_id"] == refs["work_relations.csv"])
+    return (reason["reason_kind"] == "multiverse_transition"
+            and reason["transition_id"] == refs["multiverse_transitions.csv"]
+            and reason["event_id"] == refs["events.csv"]
+            and reason["event_occurrence_id"] == refs["event_occurrences.csv"]
+            and reason["participant_fact_ids"] == refs["transition_participants.csv"]
+            and reason["source_continuity_id"] == relation["source_continuity_id"]
+            and reason["destination_continuity_id"] == relation["destination_continuity_id"])
+
+
+def compare_maps(root: Path, maps: dict) -> dict:
+    derived = root / "data/derived"
+    works = {key: [] for key in read_table(root / "data/library/works.csv", "work_id")}
+    edges = read_table(derived / "work_edges_all.csv", "edge_id")
+    reasons = read_table(derived / "work_pair_reasons.csv", "reason_id")
+    pairs, by_pair, details = {}, {}, {}
+    for key, row in edges.items():
+        pair = endpoints(row)
+        ids = row["reason_ids"].split("|")
+        if (pair in by_pair or not set(pair) <= works.keys() or len(set(pair)) != 2
+                or len(ids) != int(row["reason_count"])):
+            raise ValueError(f"invalid projected pair: {key}")
+        pairs[key] = {"source": pair[0], "target": pair[1], "maps": [], "reasons": ids}
+        by_pair[pair] = pairs[key]
+        for reason_id in ids:
+            if reason_id in details or reason_id not in reasons or endpoints(reasons[reason_id]) != pair:
+                raise ValueError(f"invalid projected reason: {reason_id}")
+            details[reason_id] = {"kind": reasons[reason_id]["reason_kind"], "maps": [], "state": "pending"}
+    if reasons.keys() != details.keys():
+        raise ValueError("orphaned projected reason")
+
+    comparisons = defaultdict(list)
+    for slug, model in maps.items():
+        for work in model["works"]:
+            works[work["work_id"]].append(slug)
+        for row in model["inventory"]:
+            if row["disposition"] == "unmapped":
+                comparisons[row["kind"], row["id"]].append(slug)
+        relations = {row["relation_id"]: row for row in model["relations"]}
+        for edge in model["edges"]:
+            pair = by_pair.get(endpoints(edge))
+            relation = relations[edge["relation_id"]]
+            matched = [rid for rid in pair["reasons"] if matches(reasons[rid], relation)] if pair else []
+            if len(matched) != 1:
+                raise ValueError(f"projection mismatch: {relation['fact_refs'][0]['fact_id']}")
+            detail = details[matched[0]]
+            detail["state"] = "mapped"
+            detail["maps"].append(slug)
+            if slug not in pair["maps"]:
+                pair["maps"].append(slug)
+
+    for key, row in reasons.items():
+        if details[key]["state"] == "mapped":
+            continue
+        if row["reason_kind"] == "explicit_relation":
+            refs = [("work_relations.csv", row["relation_id"])]
+        elif row["reason_kind"] == "shared_entity":
+            refs = [("appearances.csv", item) for item in row["support_fact_ids"].split("|")]
+        else:
+            continue
+        common = set.intersection(*(set(comparisons.get(ref, ())) for ref in refs))
+        if common:
+            details[key].update(state="comparison", compared_in=sorted(common))
+    summary = {
+        "works": len(works), "works_on_maps": sum(bool(value) for value in works.values()),
+        "pairs": len(pairs), "pairs_on_maps": sum(bool(row["maps"]) for row in pairs.values()),
+        "reasons": len(details), "reason_states": dict(Counter(row["state"] for row in details.values())),
+    }
+    return {"summary": summary, "works": works, "pairs": pairs, "reasons": details}

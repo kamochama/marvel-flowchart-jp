@@ -1,7 +1,41 @@
 import { createRouteResolver } from './route.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const kinds = { sequel: '同じ系列の続編', crossover: '別の世界からの合流', character_context: '人物の共有' };
+const kinds = {
+  sequel: '同じ系列の続編', crossover: '別の世界からの合流', character_context: '人物の共有',
+  assembly: '登場人物の合流', story: '物語のつながり', series: 'シリーズをたどる',
+};
+
+function mapLayout(graph) {
+  const incoming = new Map(graph.works.map(work => [work.work_id, []]));
+  const outgoing = new Map(graph.works.map(work => [work.work_id, []]));
+  for (const edge of graph.edges) {
+    incoming.get(edge.target_work_id).push(edge.source_work_id);
+    outgoing.get(edge.source_work_id).push(edge.target_work_id);
+  }
+  const ranks = new Map();
+  const visiting = new Set();
+  function rank(id) {
+    if (visiting.has(id)) throw new Error('layout cycle: ' + id);
+    if (!ranks.has(id)) {
+      visiting.add(id);
+      ranks.set(id, 1 + Math.max(0, ...incoming.get(id).map(rank)));
+      visiting.delete(id);
+    }
+    return ranks.get(id);
+  }
+  const last = Math.max(...graph.works.map(work => rank(work.work_id)));
+  // Align short approaches at their meeting point to keep diagonals clear of cards.
+  for (const [id, next] of outgoing) {
+    if (!incoming.get(id).length && next.length === 1) ranks.set(id, rank(next[0]) - 1);
+  }
+  return { ranks, incoming, outgoing, last };
+}
+
+function isProvisional(relation) {
+  return relation.fact_refs.some(fact => fact.fact_table === 'work_relations.csv'
+    && fact.verification_status === 'legacy_seed');
+}
 
 function element(doc, tag, className, text) {
   const node = doc.createElement(tag);
@@ -10,12 +44,12 @@ function element(doc, tag, className, text) {
   return node;
 }
 
-function edgePath(source, target, board, vertical) {
+function edgePath(source, target, board, vertical, fraction) {
   const gap = 5;
   if (vertical) {
     const x1 = source.left + source.width / 2 - board.left;
     const y1 = source.bottom - board.top + gap;
-    const x2 = target.left + target.width / 2 - board.left;
+    const x2 = target.left + target.width * fraction - board.left;
     const y2 = target.top - board.top - gap;
     const mid = (y1 + y2) / 2;
     return `M${x1},${y1} C${x1},${mid} ${x2},${mid} ${x2},${y2}`;
@@ -23,7 +57,7 @@ function edgePath(source, target, board, vertical) {
   const x1 = source.right - board.left + gap;
   const y1 = source.top + source.height / 2 - board.top;
   const x2 = target.left - board.left - gap;
-  const y2 = target.top + target.height / 2 - board.top;
+  const y2 = target.top + target.height * fraction - board.top;
   const mid = (x1 + x2) / 2;
   return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
 }
@@ -49,10 +83,12 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
     const to = works.get(edge.target_work_id).title_ja;
     const item = element(doc, 'details', 'edge-reason');
     item.append(element(doc, 'summary', '', `${from} → ${to}`));
-    item.append(element(doc, 'p', '', `${kinds[edge.kind]} · ${edge.explanation_ja}`));
+    const relation = relations.get(edge.relation_id);
+    const review = isProvisional(relation) ? '（視聴の参考・出典確認中）' : '';
+    item.append(element(doc, 'p', '', `${kinds[edge.kind]}${review} · ${edge.explanation_ja}`));
     if (edge.anchor_note_ja) item.append(element(doc, 'p', 'anchor-note', edge.anchor_note_ja));
     const links = new Map();
-    for (const fact of relations.get(edge.relation_id).fact_refs) {
+    for (const fact of relation.fact_refs) {
       for (const source of fact.sources) links.set(source.source_id, source);
     }
     if (links.size) {
@@ -78,6 +114,7 @@ export function mountMap(root, graph) {
   const works = new Map(graph.works.map(work => [work.work_id, work]));
   const lanes = new Map(graph.lanes.map(lane => [lane.lane_id, lane]));
   const relations = new Map(graph.relations.map(relation => [relation.relation_id, relation]));
+  const cautions = new Map(graph.inventory.filter(row => row.kind === 'work_caution').map(row => [row.id, row.note_ja]));
   const board = element(doc, 'div', 'map-board');
   board.setAttribute('role', 'group');
   board.setAttribute('aria-label', '系列ごとの作品と合流点');
@@ -108,8 +145,10 @@ export function mountMap(root, graph) {
   const buttons = new Map();
   const laneByWork = new Map();
   const paths = new Map();
-  const junctions = new Set(graph.edges.filter(edge => edge.kind === 'crossover').map(edge => edge.target_work_id));
-  const maxLength = Math.max(...graph.lanes.map(lane => lane.work_ids.length));
+  const { ranks, incoming, outgoing, last } = mapLayout(graph);
+  const junctions = new Set([...incoming].filter(([, sources]) => sources.length > 1).map(([id]) => id));
+  const colors = ['var(--raimi)', 'var(--mcu)', 'var(--webb)', '#e6c67a'];
+  const laneColors = new Map(graph.lanes.map((lane, i) => [lane.lane_id, colors[i % colors.length]]));
   const slots = [];
   const phoneWidth = doc.defaultView.matchMedia('(max-width: 680px)');
   let vertical;
@@ -119,23 +158,31 @@ export function mountMap(root, graph) {
     const number = laneIndex + 1;
     const label = element(doc, 'h2', 'lane-label', lane.label_ja);
     label.setAttribute('data-lane', lane.lane_id);
-    slots.push({ node: label, desktop: ['1 / span 2', 2 * number - 1], phone: [number, 1] });
+    label.style.setProperty('--route', laneColors.get(lane.lane_id));
+    const start = ranks.get(lane.entry_work_id);
+    slots.push({ node: label, desktop: [start, 2 * number - 1], phone: [number, start] });
     board.append(label);
-    lane.work_ids.forEach((id, workIndex) => {
+    lane.work_ids.forEach(id => {
       const work = works.get(id);
       const button = element(doc, 'button', 'work-node');
       button.setAttribute('type', 'button');
       button.setAttribute('data-work-id', id);
       button.setAttribute('data-lane', lane.lane_id);
+      button.style.setProperty('--route', laneColors.get(lane.lane_id));
       const entry = lane.entry_work_id === id;
       const junction = junctions.has(id);
+      const split = outgoing.get(id).length > 1;
+      const level = ranks.get(id);
+      const wide = junction && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
-      const meta = [work.year, entry ? '入口' : null, junction ? '合流点' : null].filter(Boolean).join(' · ');
+      if (wide) button.setAttribute('data-wide', 'true');
+      const meta = [work.year, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
       button.append(element(doc, 'span', 'work-title', work.title_ja), element(doc, 'span', 'work-meta', meta));
+      if (cautions.has(id)) button.append(element(doc, 'span', 'work-caution', cautions.get(id)));
       slots.push({
         node: button,
-        desktop: [junction ? maxLength + 1 : workIndex + 1, 2 * number],
-        phone: junction ? ['1 / -1', maxLength + 2] : [number, workIndex + 2],
+        desktop: [level, 2 * number],
+        phone: [wide ? '1 / -1' : number, level + 1],
       });
       button.addEventListener('click', () => select(selected === id ? null : id));
       buttons.set(id, button);
@@ -144,11 +191,17 @@ export function mountMap(root, graph) {
     });
   });
 
+  const laneIndex = new Map(graph.lanes.map((lane, i) => [lane.lane_id, i]));
+  for (const sources of incoming.values()) {
+    sources.sort((a, b) => laneIndex.get(laneByWork.get(a)) - laneIndex.get(laneByWork.get(b)));
+  }
   for (const edge of graph.edges) {
     const path = doc.createElementNS(SVG, 'path');
     path.setAttribute('data-edge-id', edge.edge_id);
     path.setAttribute('data-kind', edge.kind);
     path.setAttribute('data-lane', laneByWork.get(edge.source_work_id));
+    path.style.setProperty('--route', laneColors.get(laneByWork.get(edge.source_work_id)));
+    if (isProvisional(relations.get(edge.relation_id))) path.setAttribute('data-review', 'legacy_seed');
     path.setAttribute('marker-end', 'url(#pilot-map-arrow)');
     paths.set(edge.edge_id, path);
     lines.append(path);
@@ -156,15 +209,33 @@ export function mountMap(root, graph) {
 
   const legend = element(doc, 'div', 'map-legend');
   const direction = element(doc, 'span', 'map-direction');
-  legend.append(element(doc, 'span', 'legend-sequel', '同じ系列の続編'),
-    element(doc, 'span', 'legend-crossover', '別の世界からの合流'), direction);
-  root.replaceChildren(board, legend, status, panel);
+  if (graph.edges.some(e => e.kind === 'sequel')) legend.append(element(doc, 'span', 'legend-sequel', kinds.sequel));
+  if (graph.edges.some(e => e.kind === 'crossover')) legend.append(element(doc, 'span', 'legend-crossover', kinds.crossover));
+  if (graph.relations.some(r => ['story', 'assembly', 'series'].includes(r.kind) && !isProvisional(r))) {
+    legend.append(element(doc, 'span', 'legend-story', '物語の接点'));
+  }
+  if (graph.relations.some(isProvisional)) {
+    legend.append(element(doc, 'span', 'legend-seed', '視聴の参考（出典確認中）'));
+  }
+  legend.append(direction);
+  const frame = element(doc, 'div', 'map-frame');
+  frame.append(board);
+  const notes = graph.inventory.filter(row => row.kind === 'map_caution').map(row => {
+    const note = element(doc, 'p', 'map-caution', row.note_ja);
+    note.setAttribute('data-fact-id', row.id);
+    return note;
+  });
+  root.replaceChildren(...notes, frame, legend, status, panel);
+  board.addEventListener('click', event => {
+    if (event.target === board) select(null);
+  });
 
   function draw() {
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
       board.style.setProperty('grid-template-columns',
-        `repeat(${vertical ? graph.lanes.length : maxLength + 1}, minmax(0, 1fr))`);
+        `repeat(${vertical ? graph.lanes.length : last}, minmax(${vertical ? '0' : '7.5rem'}, 1fr))`);
+      board.style.setProperty('--stages', String(last));
       for (const { node, desktop, phone } of slots) {
         const [column, row] = vertical ? phone : desktop;
         node.style.setProperty('grid-column', String(column));
@@ -177,7 +248,10 @@ export function mountMap(root, graph) {
     lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
     const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
     for (const edge of graph.edges) {
-      paths.get(edge.edge_id).setAttribute('d', edgePath(boxes.get(edge.source_work_id), boxes.get(edge.target_work_id), outer, vertical));
+      const sources = incoming.get(edge.target_work_id);
+      const fraction = (sources.indexOf(edge.source_work_id) + 1) / (sources.length + 1);
+      const d = edgePath(boxes.get(edge.source_work_id), boxes.get(edge.target_work_id), outer, vertical, fraction);
+      paths.get(edge.edge_id).setAttribute('d', d);
     }
   }
 
@@ -199,7 +273,7 @@ export function mountMap(root, graph) {
       panel.replaceChildren();
       panel.setAttribute('hidden', '');
     } else {
-      status.textContent = `${works.get(id).title_ja}を選択。前史の線は${route.edgeIds.length}本です。`;
+      status.textContent = `${works.get(id).title_ja}を選択。たどれる線は${route.edgeIds.length}本です。`;
       panel.removeAttribute('hidden');
       appendReasons(doc, panel, id, route, graph, works, lanes, relations);
     }
@@ -215,7 +289,7 @@ export function mountMap(root, graph) {
 
 async function start(root) {
   try {
-    const response = await fetch(new URL('./graph.json', import.meta.url));
+    const response = await fetch(new URL(root.getAttribute('data-graph'), import.meta.url));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     mountMap(root, await response.json());
   } catch (error) {

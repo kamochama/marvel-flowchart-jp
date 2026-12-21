@@ -150,6 +150,22 @@ def crossing_rows(facts: CanonicalFacts, item: dict) -> tuple[dict, dict]:
     return relation, edge_row(source, target, relation, item)
 
 
+def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dict, dict]:
+    """Follow only an explicitly selected existing pair, without certifying a sequel or world crossing."""
+    source, target, kind = item["source"], item["target"], item["fact_kind"]
+    fact_id = f"work-relation-{source}-{target}-{kind.replace('_', '-')}"
+    fact = facts.row("work_relations.csv", fact_id)
+    map_kind = {"crossover": "assembly", "sequel": "series", "lead_in": "story", "aftermath": "story"}.get(kind)
+    if (not map_kind or source not in membership or target not in membership or source == target
+            or (fact["source_work_id"], fact["target_work_id"], fact["relation_kind"]) != (source, target, kind)
+            or fact["continuity_scope"] != "same_or_intended"
+            or fact["verification_status"] not in {"legacy_seed", "source_verified"}):
+        raise ValueError(f"invalid story reference: {fact_id}")
+    relation = {"relation_id": fact_id, "kind": map_kind, "source_work_id": source, "target_work_id": target,
+                "fact_refs": [facts.reference("work_relations.csv", fact_id, kind)]}
+    return relation, edge_row(source, target, relation, item)
+
+
 def load_pilot(repo_root: Path, config_path: Path) -> dict:
     config = json.loads(config_path.read_text(encoding="utf-8"))
     facts = CanonicalFacts(repo_root)
@@ -191,6 +207,14 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
         relations.append(relation)
         edges.append(edge_row(source, target, relation, item))
 
+    for item in config.get("links", []):
+        relation, edge = guide_link(facts, item, membership)
+        relations.append(relation)
+        edges.append(edge)
+        if "target_caution_ja" in item:
+            inventory.append({"kind": "work_caution", "id": item["target"], "disposition": "editorial",
+                              "note_ja": required_text(item, "target_caution_ja")})
+
     for item in config["crossovers"]:
         source, target = item["source_work_id"], item["target_work_id"]
         if source not in membership or target not in membership or membership[source] == membership[target]:
@@ -214,8 +238,15 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
                           "status": ref["verification_status"], "note_ja": "地図の関係を支える既存の事実。"})
     for item in config["comparisons"]:
         table, fact_id = item["fact_table"], item["fact_id"]
+        fact = facts.row(table, fact_id)
         inventory.append({"kind": table, "id": fact_id, "disposition": "unmapped",
-                          "status": facts.row(table, fact_id)["verification_status"], "note_ja": item["note_ja"]})
+                          "status": fact["verification_status"], "note_ja": required_text(item, "note_ja")})
+        if item.get("show_caution"):
+            if (table != "work_relations.csv" or fact["verification_status"] != "legacy_seed"
+                    or not {fact["source_work_id"], fact["target_work_id"]} <= membership.keys()):
+                raise ValueError(f"review map caution: {fact_id}")
+            inventory.append({"kind": "map_caution", "id": fact_id, "disposition": "editorial",
+                              "note_ja": item["note_ja"]})
     guides = config["watch_guidance"]
     for guide in guides:
         if (guide["target_work_id"] not in membership or guide["lane_id"] not in lane_ids
