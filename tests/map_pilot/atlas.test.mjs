@@ -20,17 +20,50 @@ test('search opens the work on every applicable map and clears with Escape', () 
     return results();
   };
   assert.deepEqual(search('のーうぇい ほーむ'), [
+    'atlas.html?work=spider-man-no-way-home-2021',
     'index.html?work=spider-man-no-way-home-2021', 'magic.html?work=spider-man-no-way-home-2021',
     'mcu.html?work=spider-man-no-way-home-2021', 'sony.html?work=spider-man-no-way-home-2021']);
   assert.deepEqual(search('ＧＵＡＲＤＩＡＮＳ of the Galaxy Vol 2'), [
+    'atlas.html?work=guardians-of-the-galaxy-vol-2-2017',
     'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
   assert.deepEqual(search('???'), []);
   assert.deepEqual(search('マダム ウェブ'), ['sony.html?work=madame-web-2024']);
   assert.deepEqual(search('該当なし'), []);
-  assert.equal(search('エンドゲーム').length, 9);
+  assert.equal(search('エンドゲーム').length, 10);
   field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   assert.deepEqual(results(), []);
   assert.equal(field.value, '');
+});
+test('the phone MCU rail spans all implicit rows after rotation', () => {
+  const {root, setWidth} = fixture(1080);
+  mountMap(root, load('atlas'));
+  setWidth(390);
+  const nodes = descendants(root);
+  const last = Math.max(...nodes.filter(n => n.getAttribute('data-work-id')).map(n => Number(n.style.get('grid-row'))));
+  assert.equal(nodes.find(n => n.className === 'main-rail').style.get('grid-row'), '1 / span ' + last);
+});
+test('return to overview and reload follow selection, including clearing and detail-only works', () => {
+  const {root} = fixture(390);
+  const doc = root.ownerDocument;
+  const home = doc.createElement('a');
+  home.setAttribute('href', 'atlas.html');
+  doc.querySelector = selector => selector === '.overview-link[href="atlas.html"]' ? home : null;
+  const view = doc.defaultView;
+  view.location = new URL('https://example.org/map/index.html?ref=test#map');
+  view.history = {state: {test: true}, replaceState(state, _, url) {
+    assert.equal(state, this.state);
+    view.location = new URL(url);
+  }};
+  const id = 'spider-man-no-way-home-2021';
+  const {select} = mountMap(root, load('spider_man'));
+  select(id);
+  assert.equal(home.getAttribute('href'), 'atlas.html?work=' + id);
+  assert.ok(descendants(root).some(n => n.className === 'map-transfer' && n.getAttribute('href') === 'atlas.html?work=' + id));
+  assert.equal(view.location.searchParams.get('work'), id);
+  select('spider-man-3-2007');
+  assert.equal(home.getAttribute('href'), 'atlas.html');
+  select(null);
+  assert.equal(view.location.href, 'https://example.org/map/index.html?ref=test#map');
 });
 test('story links from the team are identified before opening details', () => {
   for (const [slug, target] of [['mcu', 'spider-man-homecoming-2017'], ['mcu', 'spider-man-far-from-home-2019'],

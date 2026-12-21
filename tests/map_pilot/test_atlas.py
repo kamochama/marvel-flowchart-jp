@@ -182,11 +182,15 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(report["works"]["blade-1998-1998"], ["legacy_films"])
         self.assertEqual([work for work, maps in report["works"].items() if not maps], [])
         indexed = read_json(self.out / "atlas.json")["search"]
+        overview_ids = {w["work_id"] for w in read_json(self.out / "atlas.json")["works"]}
         self.assertEqual({row["id"] for row in indexed}, set(report["works"]))
         maps = {}
         for row in indexed:
             expected = {"index.html" if name == "spider_man" else f"{name}.html"
                         for name in report["works"][row["id"]]}
+            if row["id"] in overview_ids:
+                expected.add("atlas.html")
+                self.assertEqual(row["maps"][0], {"page": "atlas.html", "label": "全体地図"})
             self.assertEqual({link["page"] for link in row["maps"]}, expected)
             for link in row["maps"]:
                 page = link["page"]

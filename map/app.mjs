@@ -205,6 +205,7 @@ function searchPanel(doc, works) {
 export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
   const doc = root.ownerDocument;
+  const home = doc.querySelector?.('.overview-link[href="atlas.html"]');
   const resolve = createRouteResolver(graph);
   const works = new Map(graph.works.map(work => [work.work_id, work]));
   const lanes = new Map(graph.lanes.map(lane => [lane.lane_id, lane]));
@@ -406,7 +407,7 @@ export function mountMap(root, graph, initialWork = null) {
       if (rail) {
         const axis = laneIndex.get(mainLane) + 1;
         rail.style.setProperty('grid-column', vertical ? String(axis) : '1 / -1');
-        rail.style.setProperty('grid-row', vertical ? '1 / -1' : `${2 * axis - 1} / span 2`);
+        rail.style.setProperty('grid-row', vertical ? `1 / span ${last + 1}` : `${2 * axis - 1} / span 2`);
       }
     }
     const outer = board.getBoundingClientRect();
@@ -433,6 +434,21 @@ export function mountMap(root, graph, initialWork = null) {
   function select(id) {
     const route = resolve(id);
     selected = id;
+    const onOverview = graph.related_maps?.[id]?.some(map => map.page === 'atlas.html');
+    home?.setAttribute('href', onOverview ? 'atlas.html?work=' + encodeURIComponent(id) : 'atlas.html');
+    const { location, history } = doc.defaultView;
+    if (location && history && /^https?:$/.test(location.protocol)) {
+      const url = new URL(location.href);
+      if (id) url.searchParams.set('work', id);
+      else url.searchParams.delete('work');
+      if (url.href !== location.href) {
+        try {
+          history.replaceState(history.state, '', url.href);
+        } catch (error) {
+          console.warn('選択をURLに反映できませんでした。', error);
+        }
+      }
+    }
     const litWorks = new Set(route.workIds);
     const litEdges = new Set(route.edgeIds);
     board.setAttribute('data-has-selection', String(id !== null));
