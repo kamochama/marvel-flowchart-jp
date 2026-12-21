@@ -1,0 +1,25 @@
+{
+  "lanes": [
+    {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["avengers-infinity-war-2018", "avengers-endgame-2019"]},
+    {"lane_id": "carol", "label_ja": "キャロル", "work_ids": ["captain-marvel-2019", "the-marvels-2023"]},
+    {"lane_id": "kamala", "label_ja": "カマラ", "work_ids": ["ms-marvel-2022"]},
+    {"lane_id": "fury", "label_ja": "フューリー", "work_ids": ["secret-invasion-2023"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-avengers-infinity-war-2018-avengers-endgame-2019-sequel", "explanation_ja": "アベンジャーズの戦いの続き。"},
+    {"fact_id": "work-relation-captain-marvel-2019-the-marvels-2023-sequel", "explanation_ja": "キャロルの活躍を続けて観る。"}
+  ],
+  "links": [
+    {"source": "captain-marvel-2019", "target": "avengers-endgame-2019", "fact_kind": "crossover", "explanation_ja": "キャロルがアベンジャーズの戦いに合流する。"},
+    {"source": "ms-marvel-2022", "target": "the-marvels-2023", "fact_kind": "story_link", "explanation_ja": "カマラがキャロルたちと出会う。"},
+    {"source": "captain-marvel-2019", "target": "secret-invasion-2023", "fact_kind": "world_lore", "explanation_ja": "フューリーとタロスの関係や、スクラル人が抱える問題を知る手がかり。直接の続編ではありません。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-secret-invasion-2023-the-marvels-2023-world-lore", "note_ja": "フューリーとスクラルを扱う背景の接点。直接の前作とは扱わない。"}
+  ],
+  "watch_guidance": [
+    {"target_work_id": "the-marvels-2023", "lane_id": "kamala", "role": "optional_context", "note_ja": "カマラの視点で楽しむなら『ミズ・マーベル』から。"},
+    {"target_work_id": "the-marvels-2023", "lane_id": "carol", "role": "continue_series", "note_ja": "キャロルを追うなら『キャプテン・マーベル』から。"}
+  ]
+}

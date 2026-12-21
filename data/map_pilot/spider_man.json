@@ -1,0 +1,53 @@
+{
+  "lanes": [
+    {"lane_id": "raimi", "label_ja": "初代3部作", "work_ids": ["spider-man-2002", "spider-man-2-2004", "spider-man-3-2007"]},
+    {"lane_id": "mcu", "label_ja": "MCU版", "work_ids": ["spider-man-homecoming-2017", "spider-man-far-from-home-2019", "spider-man-no-way-home-2021"]},
+    {"lane_id": "webb", "label_ja": "アメイジング", "work_ids": ["the-amazing-spider-man-2012", "the-amazing-spider-man-2-2014"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-spider-man-2002-spider-man-2-2004-sequel", "explanation_ja": "初代スパイダーマンの直接の続編。"},
+    {"fact_id": "work-relation-spider-man-2-2004-spider-man-3-2007-sequel", "explanation_ja": "初代シリーズ第2作から第3作へ続く。"},
+    {"fact_id": "work-relation-spider-man-homecoming-2017-spider-man-far-from-home-2019-sequel", "explanation_ja": "MCU版スパイダーマンの第1作から第2作へ続く。"},
+    {"fact_id": "work-relation-spider-man-far-from-home-2019-spider-man-no-way-home-2021-sequel", "explanation_ja": "『ファー・フロム・ホーム』の出来事を受けて始まる続編。"},
+    {"fact_id": "work-relation-the-amazing-spider-man-2012-the-amazing-spider-man-2-2014-sequel", "explanation_ja": "アメイジング版の直接の続編。"}
+  ],
+  "crossovers": [
+    {
+      "relation_id": "arrival-raimi-peter",
+      "source_work_id": "spider-man-3-2007",
+      "target_work_id": "spider-man-no-way-home-2021",
+      "event_id": "event-nwh-raimi-peter-arrival",
+      "occurrence_id": "event-occurrence-nwh-raimi-peter-arrival",
+      "transition_id": "event-nwh-raimi-peter-arrival",
+      "participant_id": "transition-participant-nwh-raimi-peter",
+      "traveler_entity_id": "entity-x-f162d4b4b2",
+      "anchor_membership_id": "work-continuity-spider-man-3-2007-continuity-spider-man-raimi",
+      "explanation_ja": "初代シリーズのスパイダーマンが、別の世界から合流する。",
+      "anchor_note_ja": "地図では初代3部作の最後の作品から線を引く。合流が第3作の直後に起きたという意味ではない。"
+    },
+    {
+      "relation_id": "arrival-webb-peter",
+      "source_work_id": "the-amazing-spider-man-2-2014",
+      "target_work_id": "spider-man-no-way-home-2021",
+      "event_id": "event-nwh-webb-peter-arrival",
+      "occurrence_id": "event-occurrence-nwh-webb-peter-arrival",
+      "transition_id": "event-nwh-webb-peter-arrival",
+      "participant_id": "transition-participant-nwh-webb-peter",
+      "traveler_entity_id": "entity-x-f8b1d323de",
+      "anchor_membership_id": "work-continuity-the-amazing-spider-man-2-2014-continuity-spider-man-amazing",
+      "explanation_ja": "アメイジング版のスパイダーマンが、別の世界から合流する。",
+      "anchor_note_ja": "地図ではアメイジング版の第2作から線を引く。合流が第2作の直後に起きたという意味ではない。"
+    }
+  ],
+  "watch_guidance": [
+    {"target_work_id": "spider-man-no-way-home-2021", "lane_id": "mcu", "role": "continue_series", "note_ja": "MCU版を順に観ると、主人公が直前作から抱える問題が分かる。"},
+    {"target_work_id": "spider-man-no-way-home-2021", "lane_id": "raimi", "role": "optional_context", "note_ja": "初代3部作を観ると、合流する初代ピーターの背景が分かる。"},
+    {"target_work_id": "spider-man-no-way-home-2021", "lane_id": "webb", "role": "optional_context", "note_ja": "アメイジング版を観ると、合流するピーターが抱えてきた事情が分かる。"}
+  ],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-spider-man-3-2007-spider-man-no-way-home-2021-crossover", "note_ja": "初代版の旧合流行。置換の履歴を参照する。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-the-amazing-spider-man-2-2014-spider-man-no-way-home-2021-crossover", "note_ja": "アメイジング版の旧合流行。置換の履歴を参照する。"},
+    {"fact_table": "appearances.csv", "fact_id": "appearance-spider-man-2002-entity-x-f162d4b4b2", "note_ja": "初代1と3の人物共有の比較用。直接の続編を示す根拠には使わない。"},
+    {"fact_table": "appearances.csv", "fact_id": "appearance-spider-man-3-2007-entity-x-f162d4b4b2", "note_ja": "初代1と3の人物共有の比較用。直接の続編を示す根拠には使わない。"}
+  ]
+}

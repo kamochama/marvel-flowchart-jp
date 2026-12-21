@@ -1,0 +1,35 @@
+{
+  "lanes": [
+    {"lane_id": "tva", "label_ja": "ロキとデッドプール", "work_ids": ["loki-s1-2021", "loki-s2-2023", "deadpool-wolverine-2024"]},
+    {"lane_id": "fox", "label_ja": "FOX X-MEN", "work_ids": ["the-wolverine-2013", "logan-2017"]},
+    {"lane_id": "team", "label_ja": "MCUの中心線", "work_ids": ["the-avengers-2012", "avengers-age-of-ultron-2015", "captain-america-civil-war-2016", "avengers-infinity-war-2018", "avengers-endgame-2019"]},
+    {"lane_id": "guardians", "label_ja": "ガーディアンズ", "work_ids": ["guardians-of-the-galaxy-2014", "guardians-of-the-galaxy-vol-2-2017"]},
+    {"lane_id": "peter", "label_ja": "スパイダーマン", "work_ids": ["spider-man-homecoming-2017", "spider-man-far-from-home-2019", "spider-man-no-way-home-2021"]}
+  ],
+  "map_edges": {
+    "mcu": [
+      "sequel:the-avengers-2012:avengers-age-of-ultron-2015",
+      "story:avengers-age-of-ultron-2015:captain-america-civil-war-2016",
+      "assembly:captain-america-civil-war-2016:avengers-infinity-war-2018",
+      "sequel:avengers-infinity-war-2018:avengers-endgame-2019",
+      "story:captain-america-civil-war-2016:spider-man-homecoming-2017",
+      "assembly:spider-man-homecoming-2017:avengers-infinity-war-2018",
+      "story:avengers-endgame-2019:spider-man-far-from-home-2019",
+      "sequel:spider-man-homecoming-2017:spider-man-far-from-home-2019",
+      "sequel:spider-man-far-from-home-2019:spider-man-no-way-home-2021"
+    ],
+    "space": [
+      "sequel:guardians-of-the-galaxy-2014:guardians-of-the-galaxy-vol-2-2017",
+      "assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018"
+    ],
+    "tva": [
+      "story:avengers-endgame-2019:loki-s1-2021",
+      "sequel:loki-s1-2021:loki-s2-2023",
+      "bridge:loki-s2-2023:deadpool-wolverine-2024",
+      "story:logan-2017:deadpool-wolverine-2024"
+    ],
+    "xmen": [
+      "series:the-wolverine-2013:logan-2017"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "lanes": [
+    {"lane_id": "scott", "label_ja": "アントマン", "work_ids": ["ant-man-2015", "ant-man-and-the-wasp-2018", "ant-man-and-the-wasp-quantumania-2023"]},
+    {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["captain-america-civil-war-2016", "avengers-endgame-2019"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-ant-man-2015-ant-man-and-the-wasp-2018-sequel", "explanation_ja": "スコットとホープの活躍を追う。"},
+    {"fact_id": "work-relation-ant-man-and-the-wasp-2018-ant-man-and-the-wasp-quantumania-2023-sequel", "explanation_ja": "アントマンとワスプの次の冒険へ。"}
+  ],
+  "links": [
+    {"source": "ant-man-2015", "target": "captain-america-civil-war-2016", "fact_kind": "crossover", "explanation_ja": "スコットがヒーロー同士の戦いに参加する。"},
+    {"source": "captain-america-civil-war-2016", "target": "ant-man-and-the-wasp-2018", "fact_kind": "aftermath", "explanation_ja": "戦いに加わったことがスコットの日常に影響する。"},
+    {"source": "ant-man-and-the-wasp-2018", "target": "avengers-endgame-2019", "fact_kind": "lead_in", "explanation_ja": "スコットの状況が次の大きな戦いにつながる。"},
+    {"source": "avengers-endgame-2019", "target": "ant-man-and-the-wasp-quantumania-2023", "fact_kind": "world_lore", "explanation_ja": "戦いの後の世界を知る参考。単独作の続編とは区別しています。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": [
+    {"target_work_id": "ant-man-and-the-wasp-quantumania-2023", "lane_id": "scott", "role": "continue_series", "note_ja": "スコットの家族を追うなら単独作を順に観られます。"}
+  ]
+}

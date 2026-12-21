@@ -1,0 +1,21 @@
+{
+  "lanes": [
+    {"lane_id": "original", "label_ja": "デアデビルと仲間たち", "work_ids": ["daredevil-s1-2015", "daredevil-s2-2016", "the-defenders-2017", "daredevil-s3-2018"]},
+    {"lane_id": "born", "label_ja": "ボーン・アゲイン", "work_ids": ["daredevil-born-again-s1-2025", "daredevil-born-again-s2-2026"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-daredevil-s1-2015-daredevil-s2-2016-sequel", "explanation_ja": "マットの戦いを第2シーズンへ引き継ぐ。"},
+    {"fact_id": "work-relation-daredevil-born-again-s1-2025-daredevil-born-again-s2-2026-sequel", "explanation_ja": "ボーン・アゲインの第1シーズンから続く。"}
+  ],
+  "links": [
+    {"source": "daredevil-s2-2016", "target": "the-defenders-2017", "fact_kind": "crossover", "explanation_ja": "デアデビルがほかのヒーローと合流する。"},
+    {"source": "the-defenders-2017", "target": "daredevil-s3-2018", "fact_kind": "aftermath", "explanation_ja": "ディフェンダーズの結末を受けてマットの物語が再開する。"}
+  ],
+  "crossovers": [],
+  "watch_guidance": [
+    {"target_work_id": "daredevil-born-again-s1-2025", "lane_id": "original", "role": "optional_context", "note_ja": "マットとフィスクの背景を知りたいときは、旧シリーズの第1シーズンからたどれます。"}
+  ],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-daredevil-s3-2018-daredevil-born-again-s1-2025-sequel", "show_caution": true, "note_ja": "旧S3が『ボーン・アゲイン』S1の直接の前作かは確認中です。地図では入口を分けています。"}
+  ]
+}

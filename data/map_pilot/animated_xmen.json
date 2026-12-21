@@ -1,0 +1,13 @@
+{
+  "lanes": [
+    {"lane_id": "animated_xmen", "label_ja": "90年代から続くアニメシリーズ", "work_ids": ["x-men-the-animated-series-19921997", "x-men-97-s1-2024", "x-men-97-s2-2026-07-01"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-x-men-the-animated-series-19921997-x-men-97-s1-2024-sequel", "explanation_ja": "90年代のアニメシリーズの世界で新しい物語が始まる。"},
+    {"fact_id": "work-relation-x-men-97-s1-2024-x-men-97-s2-2026-07-01-sequel", "explanation_ja": "第1シーズンから続く物語。"}
+  ],
+  "links": [],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

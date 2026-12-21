@@ -1,0 +1,87 @@
+# 作品相関図の開発用プレビュー
+
+## 地図を切り替えて試す
+
+[全体地図を開く](http://127.0.0.1:8766/atlas.html)。MCUの中心線を挟んで、FOX X-MEN、TVA、ガーディアンズ、スパイダーマンの接点をたどれます。作品を選ぶと、同じ作品から始められる個別地図へのリンクが地図の下に出ます。「系列ごとの地図」からは各地図を直接開けます。全131作品を27枚の個別地図に収録しています。
+
+地図の上で作品を選ぶと、そこまでの道筋と説明を確認できます。同じ作品か地図の余白を選ぶと解除します。PCでは右へ、幅680px以下では下へ進みます。
+
+| 地図 | 見どころ |
+| --- | --- |
+| スパイダーマン | 『ノー・ウェイ・ホーム』に集まる3系列 |
+| アベンジャーズ | 4人の入口からチーム結成まで。合流の4本は出典確認中 |
+| トニーとスティーブ | 2人がチームに集まり、単独作を経てまた合流する様子をシビル・ウォーまで追う |
+| MCUの中心線 | ソーとピーターの道がチームに交わり、『エンドゲーム』の後まで続く |
+| ガーディアンズ | 『リミックス』からアベンジャーズ、ホリデー特番、グルートの短編へ |
+| マーベルズ | カマラとキャロルの合流、フューリーに関わる世界設定 |
+| ストレンジと魔術 | ストレンジの単独作にピーターとワンダの物語が交わる |
+| ワンダとアガサ | ワンダヴィジョンからアガサを経て三部作の最終作へ |
+| ロキとデッドプール | TVA、ウェイド、ローガンの3方向からたどる |
+| ホワット・イフ…？ | シリーズの続きとゾンビ回からの分岐 |
+| アントマン | スコットの単独作とチームへの合流 |
+| ワカンダ | ティ・チャラの物語、ワカンダの歴史、リリの活躍 |
+| 盾を引き継ぐ | サムの歩みと、バッキーやゴーストが集まる道 |
+| アニメのスパイダーマン | マイルスの映画とピーターのアニメシリーズ |
+| アニメのX-MEN | 90年代のアニメシリーズから『X-MEN '97』へ |
+| X-MEN | 『SAMURAI』からローガンを追う道と若い世代の物語に進む道。分岐は視聴上の選択肢 |
+| デアデビル | ディフェンダーズを経て旧S3に至る道と、ボーン・アゲインの別入口 |
+
+```powershell
+$MarvelPython = 'C:\Users\ataka\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
+$AtlasOut = Join-Path (Get-Location) ('.superpowers/atlas-' + [guid]::NewGuid())
+& $MarvelPython -B -m scripts.map_pilot.build --repo-root . --out $AtlasOut --atlas
+if ($LASTEXITCODE -ne 0) { throw 'Atlas build failed' }
+& $MarvelPython -B -m http.server 8766 --bind 127.0.0.1 --directory $AtlasOut
+```
+
+[全体地図を開く](http://127.0.0.1:8766/atlas.html)。生成したフォルダでは個別地図のJSONとSQLiteを同じ名前で照合できます。全体地図は個別地図から選んだ線を使います。既存の作品IDを使用します。
+
+## GitHub Pages用の生成
+
+GitHub Pagesでは `map/atlas.html` が新しい相関図の入口です。従来の相関図と予習プランはルートの `index.html` から利用できます。
+
+```powershell
+$MapOut = Join-Path (Get-Location) ('.superpowers/public-' + [guid]::NewGuid())
+& $MarvelPython -B -m scripts.map_pilot.build --repo-root . --atlas --public --out $MapOut
+```
+
+公開用の出力先は未使用のフォルダを指定します。生成物の差分を確認してから `map/` に反映します。CIは新規出力と公開ファイルの一致を検査します。SQLiteと監査用の集計は開発用ビルドで確認できます。
+
+検索では全131作品の日本語のタイトル、別名、英語名で絞り込めます。複数の地図に登場する作品は行き先を選べます。ひらがなとカタカナ、全角と半角の違いを吸収します。Escapeで検索結果を閉じます。
+
+世界設定の接点は一点鎖線です。直接選択した作品から背景となる作品まで1本だけたどり、さらにその前作へは進みません。
+
+「マルチバースの接点」は魔術の余波やTVAのような物語上のつながりを示します。地図設定で `bridge` を明示し、確認済みの直接関係を参照します。人物の世界間移動は別にイベントと参加者の根拠から検証します。
+
+PCで地図が横に続くときは余白をドラッグできます。複数の地図に登場する作品を選ぶと、地図の下にあるリンクから同じ作品へ移動できます。例えば[MCU側のノー・ウェイ・ホーム](http://127.0.0.1:8766/mcu.html?work=spider-man-no-way-home-2021)からスパイダーマン側に移ると、別世界の2系列を含む7本に点灯が切り替わります。
+
+各地図の `links` は、明示された2作品と関係種別が正本に一致する場合に限り使います。細かい点線は出典確認中の参考経路で、続編の確定や世界間移動を意味しません。確認済み続編は `sequels`、別世界からの合流は `crossovers` に分けています。
+
+`coverage.json` には現行の全作品・作品ペア・理由を記録します。個々の理由ごとに地図への採用を `mapped`、比較用の保持を `comparison`、残りを `pending` とします。複数の理由を持つ同じペアでも判定は別です。これは移行範囲の記録で、真偽や出典の監査結果は正本の各事実を参照してください。
+
+## スパイダーマン単独の試作
+
+初代・MCU版・アメイジングの8作品と7本の線を、現行の正本から組み立てる開発用プレビューです。作品を選ぶと前史が光り、もう一度選ぶと解除されます。横幅に応じて地図が横向き・縦向きに切り替わります。
+
+### PowerShellで起動
+
+この作業ブランチのルートから実行します。出力先には未使用の名前を選んでください。
+
+```powershell
+$MarvelPython = 'C:\Users\ataka\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
+$PilotOut = Join-Path (Get-Location) '.superpowers/map-pilot-preview'
+& $MarvelPython -B -m scripts.map_pilot.build --repo-root . --out $PilotOut
+if ($LASTEXITCODE -ne 0) { throw 'Preview build failed' }
+& $MarvelPython -B -m http.server 8765 --bind 127.0.0.1 --directory $PilotOut
+```
+
+[ローカルのプレビュー](http://127.0.0.1:8765/)で表示します。生成物は `map.sqlite`、`graph.json` と表示用の静的ファイルです。合流の根拠と代表作品の選定理由は `graph.json` の関係・線から確認できます。
+
+## 試作の検査
+
+```powershell
+$env:MARVEL_MAP_PILOT_NODE = 'C:\Users\ataka\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe'
+& $MarvelPython -B -m unittest discover -s tests/map_pilot -p 'test_*.py' -v
+```
+
+`tests/map_pilot/selection-cases.json` は設計書から書き起こした期待値です。続編を1本抜いた場合と、人物共有を続編に置き換えた場合の両方で、期待値との比較が失敗することを検査します。

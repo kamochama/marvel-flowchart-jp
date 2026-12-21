@@ -1,0 +1,16 @@
+{
+  "lanes": [
+    {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["avengers-endgame-2019", "eternals-2021"]},
+    {"lane_id": "moon", "label_ja": "ムーンナイト", "work_ids": ["moon-knight-2022"]},
+    {"lane_id": "wolf", "label_ja": "ウェアウルフ", "work_ids": ["werewolf-by-night-2022"]},
+    {"lane_id": "wonder", "label_ja": "ワンダーマン", "work_ids": ["wonder-man-s1-2026"]},
+    {"lane_id": "wonder2", "label_ja": "続報確認中", "work_ids": ["wonder-man-s2-tba"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "avengers-endgame-2019", "target": "eternals-2021", "fact_kind": "story_link", "explanation_ja": "大きな戦いの後の世界を知る参考。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

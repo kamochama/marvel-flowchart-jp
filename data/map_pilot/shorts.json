@@ -1,0 +1,33 @@
+{
+  "lanes": [
+    {"lane_id": "hulk", "label_ja": "アベンジャーズの結成", "work_ids": ["the-incredible-hulk-2008", "the-consultant-2011", "the-avengers-2012", "item-47-2012"]},
+    {"lane_id": "tony", "label_ja": "トニーとコールソン", "work_ids": ["iron-man-2-2010", "a-funny-thing-happened-on-the-way-to-thor-s-hammer-2011", "thor-2011"]},
+    {"lane_id": "trevor", "label_ja": "トレヴァーとテン・リングス", "work_ids": ["iron-man-3-2013", "all-hail-the-king-2014", "shang-chi-and-the-legend-of-the-ten-rings-2021", "wonder-man-s1-2026"]},
+    {"lane_id": "peggy", "label_ja": "ペギー・カーター", "work_ids": ["captain-america-the-first-avenger-2011", "agent-carter-one-shot-2013", "marvel-s-agent-carter-series-20152016"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-the-avengers-2012-item-47-2012-sequel", "explanation_ja": "ニューヨーク決戦の後を描く短編。"}
+  ],
+  "links": [
+    {"source": "the-incredible-hulk-2008", "target": "the-consultant-2011", "fact_kind": "story_link", "explanation_ja": "ハルクの映画に続く短編の接点。"},
+    {"source": "the-consultant-2011", "target": "the-avengers-2012", "fact_kind": "story_link", "explanation_ja": "チーム結成前の舞台裏。"},
+    {"source": "iron-man-2-2010", "target": "a-funny-thing-happened-on-the-way-to-thor-s-hammer-2011", "fact_kind": "story_link", "explanation_ja": "コールソンの任務を短編で追う。"},
+    {"source": "a-funny-thing-happened-on-the-way-to-thor-s-hammer-2011", "target": "thor-2011", "fact_kind": "story_link", "explanation_ja": "コールソンがソーのハンマーを調べる。"},
+    {"source": "iron-man-3-2013", "target": "all-hail-the-king-2014", "fact_kind": "sequel", "explanation_ja": "トレヴァーに焦点を当てた後日談。"},
+    {"source": "all-hail-the-king-2014", "target": "shang-chi-and-the-legend-of-the-ten-rings-2021", "fact_kind": "story_link", "explanation_ja": "テン・リングスをめぐるトレヴァーの背景。"},
+    {"source": "shang-chi-and-the-legend-of-the-ten-rings-2021", "target": "wonder-man-s1-2026", "fact_kind": "story_link", "explanation_ja": "トレヴァーの活動を追う参考。"},
+    {"source": "captain-america-the-first-avenger-2011", "target": "agent-carter-one-shot-2013", "fact_kind": "story_link", "explanation_ja": "ペギーのその後を追う短編へ。"},
+    {"source": "agent-carter-one-shot-2013", "target": "marvel-s-agent-carter-series-20152016", "fact_kind": "story_link", "explanation_ja": "ペギーが主役のシリーズへ。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-iron-man-2-2010-iron-man-3-2013-sequel", "note_ja": "トニーの映画内の続きは別の個別地図で扱う。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-iron-man-2-2010-the-avengers-2012-crossover", "note_ja": "トニーの合流はチーム結成の地図で扱う。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-iron-man-2-2010-thor-2011-world-lore", "note_ja": "ここではコールソンを短編経由で追う。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-the-avengers-2012-iron-man-3-2013-aftermath", "note_ja": "決戦がトニーに与えた影響はトニーとスティーブの地図で扱う。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-thor-2011-the-avengers-2012-crossover", "note_ja": "ソーの合流はチーム結成の地図で扱う。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-the-incredible-hulk-2008-the-avengers-2012-crossover", "note_ja": "バナーの合流はチーム結成の地図で扱う。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-captain-america-the-first-avenger-2011-the-avengers-2012-crossover", "note_ja": "スティーブの合流はチーム結成の地図で扱う。"}
+  ],
+  "watch_guidance": []
+}

@@ -1,0 +1,15 @@
+{
+  "lanes": [
+    {"lane_id": "shield", "label_ja": "シールド", "work_ids": ["agents-of-s-h-i-e-l-d-20132020"]},
+    {"lane_id": "royal", "label_ja": "アティラン", "work_ids": ["inhumans-2017"]},
+    {"lane_id": "cloak", "label_ja": "クローク＆ダガー", "work_ids": ["cloak-dagger-20182019"]},
+    {"lane_id": "runaways", "label_ja": "ランナウェイズ", "work_ids": ["runaways-20172019"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "cloak-dagger-20182019", "target": "runaways-20172019", "fact_kind": "crossover", "bridge": true, "explanation_ja": "『ランナウェイズ』にタンディとタイが登場する。映画本編との時間軸は示していません。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

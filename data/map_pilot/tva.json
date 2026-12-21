@@ -1,0 +1,24 @@
+{
+  "lanes": [
+    {"lane_id": "time", "label_ja": "ロキとTVA", "work_ids": ["avengers-endgame-2019", "loki-s1-2021", "loki-s2-2023"]},
+    {"lane_id": "wade", "label_ja": "デッドプール", "work_ids": ["deadpool-2016", "deadpool-2-2018", "deadpool-wolverine-2024"]},
+    {"lane_id": "logan", "label_ja": "ローガン", "work_ids": ["logan-2017"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-loki-s1-2021-loki-s2-2023-sequel", "explanation_ja": "第1シーズンの結末からロキの物語が続く。"},
+    {"fact_id": "work-relation-deadpool-2016-deadpool-2-2018-sequel", "explanation_ja": "ウェイドの単独作を順に追う。"}
+  ],
+  "links": [
+    {"source": "avengers-endgame-2019", "target": "loki-s1-2021", "fact_kind": "story_link", "explanation_ja": "『エンドゲーム』で四次元キューブを手にしたロキの物語へ。"},
+    {"source": "loki-s2-2023", "target": "deadpool-wolverine-2024", "fact_kind": "crossover", "bridge": true, "explanation_ja": "TVAという組織のつながり。ロキ本人の登場を意味しません。"},
+    {"source": "deadpool-2-2018", "target": "deadpool-wolverine-2024", "fact_kind": "story_link", "explanation_ja": "ウェイドのそれまでの歩みを知る。"},
+    {"source": "logan-2017", "target": "deadpool-wolverine-2024", "fact_kind": "story_link", "explanation_ja": "『LOGAN』の結末が物語の発端に関わる。ウェイドと旅するウルヴァリンは別の人物です。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": [
+    {"target_work_id": "deadpool-wolverine-2024", "lane_id": "wade", "role": "continue_series", "note_ja": "ウェイドを追うなら第1作から。"},
+    {"target_work_id": "deadpool-wolverine-2024", "lane_id": "time", "role": "optional_context", "note_ja": "TVAが気になったら『ロキ』へ。"},
+    {"target_work_id": "deadpool-wolverine-2024", "lane_id": "logan", "role": "optional_context", "note_ja": "『LOGAN』の結末に関わるので、先に観るとネタバレを避けられます。"}
+  ]
+}

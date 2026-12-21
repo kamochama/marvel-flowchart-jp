@@ -1,0 +1,22 @@
+{
+  "lanes": [
+    {"lane_id": "endgame", "label_ja": "これまでの戦い", "work_ids": ["avengers-endgame-2019"]},
+    {"lane_id": "team", "label_ja": "次のアベンジャーズ", "work_ids": ["avengers-doomsday-2026-12-18", "avengers-secret-wars-2027-12-17"]},
+    {"lane_id": "thunderbolts", "label_ja": "サンダーボルツ", "work_ids": ["thunderbolts-new-avengers-2025"]},
+    {"lane_id": "four", "label_ja": "ファンタスティック4", "work_ids": ["the-fantastic-four-first-steps-2025"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "thunderbolts-new-avengers-2025", "target": "the-fantastic-four-first-steps-2025", "fact_kind": "crossover", "bridge": true, "explanation_ja": "『サンダーボルツ*』のクレジット場面に登場する船を手がかりにたどる。乗船者や本編の時間順は示しません。"},
+    {"source": "thunderbolts-new-avengers-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "explanation_ja": "公式が『ドゥームズデイ』につながる作品として案内。"},
+    {"source": "the-fantastic-four-first-steps-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "bridge": true, "explanation_ja": "作品同士の橋渡し。具体的な世界間移動や劇中時間は含めていません。"},
+    {"source": "avengers-doomsday-2026-12-18", "target": "avengers-secret-wars-2027-12-17", "fact_kind": "story_link", "explanation_ja": "発表時に案内されていた次のアベンジャーズ作品。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-avengers-endgame-2019-avengers-doomsday-2026-12-18-story-link", "note_ja": "再上映の案内。直接前日譚を示す線には用いない。"}
+  ],
+  "watch_guidance": [
+    {"target_work_id": "avengers-doomsday-2026-12-18", "lane_id": "endgame", "role": "optional_context", "note_ja": "公式には『エンドゲーム』の再上映も案内されました。"}
+  ]
+}

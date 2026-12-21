@@ -1,0 +1,17 @@
+{
+  "lanes": [
+    {"lane_id": "what", "label_ja": "もしもの物語", "work_ids": ["what-if-s1-2021", "what-if-s2-2023", "what-if-s3-2024"]},
+    {"lane_id": "zombie", "label_ja": "ゾンビの世界", "work_ids": ["marvel-zombies-s1-2025"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "what-if-s1-2021", "target": "what-if-s2-2023", "fact_kind": "sequel", "explanation_ja": "第2シーズンへ。各話が同じ世界で起きるとは限りません。"},
+    {"source": "what-if-s2-2023", "target": "what-if-s3-2024", "fact_kind": "sequel", "explanation_ja": "シリーズ第3シーズンへ。"},
+    {"source": "what-if-s1-2021", "target": "marvel-zombies-s1-2025", "fact_kind": "spinoff", "explanation_ja": "第1シーズンのゾンビ回から広がる物語。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": [
+    {"target_work_id": "marvel-zombies-s1-2025", "lane_id": "what", "role": "optional_context", "note_ja": "この枝の出発点は第1シーズンのゾンビ回です。"}
+  ]
+}

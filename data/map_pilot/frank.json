@@ -1,0 +1,16 @@
+{
+  "lanes": [
+    {"lane_id": "matt", "label_ja": "デアデビル", "work_ids": ["daredevil-s1-2015", "daredevil-s2-2016"]},
+    {"lane_id": "frank", "label_ja": "パニッシャー", "work_ids": ["the-punisher-s1-2017", "the-punisher-s2-2019"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-daredevil-s1-2015-daredevil-s2-2016-sequel", "explanation_ja": "フランクが登場する第2シーズンへ。"},
+    {"fact_id": "work-relation-the-punisher-s1-2017-the-punisher-s2-2019-sequel", "explanation_ja": "フランクの単独シリーズはシーズン2へ。"}
+  ],
+  "links": [
+    {"source": "daredevil-s2-2016", "target": "the-punisher-s1-2017", "fact_kind": "spinoff", "explanation_ja": "デアデビル第2シーズンで登場したフランクが、単独シリーズの主役になる。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

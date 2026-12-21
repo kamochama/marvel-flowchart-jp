@@ -1,0 +1,29 @@
+{
+  "lanes": [
+    {"lane_id": "matt", "label_ja": "デアデビル", "work_ids": ["daredevil-s1-2015", "daredevil-s2-2016", "daredevil-s3-2018"]},
+    {"lane_id": "jessica", "label_ja": "ジェシカ・ジョーンズ", "work_ids": ["jessica-jones-s1-2015", "jessica-jones-s2-2018", "jessica-jones-s3-2019"]},
+    {"lane_id": "team", "label_ja": "ディフェンダーズ", "work_ids": ["the-defenders-2017"]},
+    {"lane_id": "luke", "label_ja": "ルーク・ケイジ", "work_ids": ["luke-cage-s1-2016", "luke-cage-s2-2018"]},
+    {"lane_id": "danny", "label_ja": "アイアン・フィスト", "work_ids": ["iron-fist-s1-2017", "iron-fist-s2-2018"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-daredevil-s1-2015-daredevil-s2-2016-sequel", "explanation_ja": "マットの物語は第2シーズンへ。"},
+    {"fact_id": "work-relation-jessica-jones-s1-2015-jessica-jones-s2-2018-sequel", "explanation_ja": "ジェシカを追う第2シーズン。"},
+    {"fact_id": "work-relation-jessica-jones-s2-2018-jessica-jones-s3-2019-sequel", "explanation_ja": "ジェシカを追う第3シーズン。"},
+    {"fact_id": "work-relation-luke-cage-s1-2016-luke-cage-s2-2018-sequel", "explanation_ja": "ルークを追う第2シーズン。"},
+    {"fact_id": "work-relation-iron-fist-s1-2017-iron-fist-s2-2018-sequel", "explanation_ja": "ダニーを追う第2シーズン。"}
+  ],
+  "links": [
+    {"source": "daredevil-s2-2016", "target": "the-defenders-2017", "fact_kind": "crossover", "explanation_ja": "それぞれの単独作からチーム結成へ。"},
+    {"source": "jessica-jones-s1-2015", "target": "the-defenders-2017", "fact_kind": "crossover", "explanation_ja": "それぞれの単独作からチーム結成へ。"},
+    {"source": "luke-cage-s1-2016", "target": "the-defenders-2017", "fact_kind": "crossover", "explanation_ja": "それぞれの単独作からチーム結成へ。"},
+    {"source": "iron-fist-s1-2017", "target": "the-defenders-2017", "fact_kind": "crossover", "explanation_ja": "それぞれの単独作からチーム結成へ。"},
+    {"source": "the-defenders-2017", "target": "daredevil-s3-2018", "fact_kind": "aftermath", "explanation_ja": "チームの戦いを経たマットの続き。"},
+    {"source": "the-defenders-2017", "target": "jessica-jones-s2-2018", "fact_kind": "story_link", "explanation_ja": "チーム結成後のジェシカを追う。"},
+    {"source": "the-defenders-2017", "target": "luke-cage-s2-2018", "fact_kind": "story_link", "explanation_ja": "チームの戦いのあと、ルークの物語へ。"},
+    {"source": "the-defenders-2017", "target": "iron-fist-s2-2018", "fact_kind": "story_link", "explanation_ja": "チーム結成後のダニーを追う。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

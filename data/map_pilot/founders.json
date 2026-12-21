@@ -1,0 +1,31 @@
+{
+  "lanes": [
+    {"lane_id": "tony", "label_ja": "アイアンマン", "work_ids": ["iron-man-2008", "iron-man-2-2010", "iron-man-3-2013"]},
+    {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["the-avengers-2012", "avengers-age-of-ultron-2015"]},
+    {"lane_id": "steve", "label_ja": "キャプテン・アメリカ", "work_ids": ["captain-america-the-first-avenger-2011", "captain-america-the-winter-soldier-2014", "captain-america-civil-war-2016"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-iron-man-2008-iron-man-2-2010-sequel", "explanation_ja": "トニーがアイアンマンとして歩む道の第2作。"},
+    {"fact_id": "work-relation-iron-man-2-2010-iron-man-3-2013-sequel", "explanation_ja": "トニーの単独作を第3作まで追う。"},
+    {"fact_id": "work-relation-the-avengers-2012-avengers-age-of-ultron-2015-sequel", "explanation_ja": "チームが再び集まる第2作。"},
+    {"fact_id": "work-relation-captain-america-the-first-avenger-2011-captain-america-the-winter-soldier-2014-sequel", "explanation_ja": "スティーブの物語は、舞台を現代に移して続く。"},
+    {"fact_id": "work-relation-captain-america-the-winter-soldier-2014-captain-america-civil-war-2016-sequel", "explanation_ja": "スティーブとバッキーの関係を追うなら、この2作を続けて。"}
+  ],
+  "links": [
+    {"source": "iron-man-2-2010", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "トニーがチームに合流する。"},
+    {"source": "captain-america-the-first-avenger-2011", "target": "the-avengers-2012", "fact_kind": "crossover", "explanation_ja": "スティーブが仲間とともに戦う。"},
+    {"source": "the-avengers-2012", "target": "iron-man-3-2013", "fact_kind": "aftermath", "explanation_ja": "ニューヨークでの戦いがトニーに残した影響を描く。"},
+    {"source": "iron-man-3-2013", "target": "avengers-age-of-ultron-2015", "fact_kind": "story_link", "explanation_ja": "トニーの単独作から再びチームの物語へ。"},
+    {"source": "captain-america-the-winter-soldier-2014", "target": "avengers-age-of-ultron-2015", "fact_kind": "crossover", "explanation_ja": "スティーブの単独作からチームに戻る。"},
+    {"source": "avengers-age-of-ultron-2015", "target": "captain-america-civil-war-2016", "fact_kind": "aftermath", "explanation_ja": "チームの戦いの余波が、仲間同士の対立につながる。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-the-avengers-2012-captain-america-the-winter-soldier-2014-world-lore", "note_ja": "世界設定上の接点だけで『アベンジャーズ』をスティーブの単独作の前作にしない。"}
+  ],
+  "watch_guidance": [
+    {"target_work_id": "iron-man-3-2013", "lane_id": "tony", "role": "continue_series", "note_ja": "単独作は1、2、3の順。第3作でトニーの心境が変わった理由を知るには、2と3の間に『アベンジャーズ』を挟めます。"},
+    {"target_work_id": "captain-america-civil-war-2016", "lane_id": "steve", "role": "continue_series", "note_ja": "スティーブの立場を追うなら『ウィンター・ソルジャー』から。"},
+    {"target_work_id": "captain-america-civil-war-2016", "lane_id": "team", "role": "optional_context", "note_ja": "対立の背景を知りたいときは『エイジ・オブ・ウルトロン』から。"}
+  ]
+}

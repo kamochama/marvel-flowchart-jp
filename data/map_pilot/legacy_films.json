@@ -1,0 +1,18 @@
+{
+  "lanes": [
+    {"lane_id": "blade", "label_ja": "ブレイド", "work_ids": ["blade-1998-1998", "blade-ii-2002", "blade-trinity-2004"]},
+    {"lane_id": "mcu", "label_ja": "MCUのブレイド", "work_ids": ["blade-mcu-tba-tba"]},
+    {"lane_id": "matt", "label_ja": "デアデビルとエレクトラ", "work_ids": ["daredevil-2003", "elektra-2005"]},
+    {"lane_id": "four", "label_ja": "旧ファンタスティック・フォー", "work_ids": ["fantastic-four-2005", "fantastic-four-rise-of-the-silver-surfer-2007"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "blade-1998-1998", "target": "blade-ii-2002", "fact_kind": "sequel", "explanation_ja": "映画シリーズの第2作。"},
+    {"source": "blade-ii-2002", "target": "blade-trinity-2004", "fact_kind": "sequel", "explanation_ja": "映画シリーズの第3作。"},
+    {"source": "daredevil-2003", "target": "elektra-2005", "fact_kind": "spinoff", "explanation_ja": "エレクトラが主役の映画へ。"},
+    {"source": "fantastic-four-2005", "target": "fantastic-four-rise-of-the-silver-surfer-2007", "fact_kind": "sequel", "explanation_ja": "4人の物語の第2作。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

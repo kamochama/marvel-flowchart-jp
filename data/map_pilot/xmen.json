@@ -1,0 +1,25 @@
+{
+  "lanes": [
+    {"lane_id": "original", "label_ja": "旧三部作とウルヴァリン", "work_ids": ["x-men-2000", "x2-x-men-united-2003", "x-men-the-last-stand-2006", "the-wolverine-2013", "logan-2017"]},
+    {"lane_id": "younger", "label_ja": "若い世代と改変後の物語", "work_ids": ["x-men-first-class-2011", "x-men-days-of-future-past-2014", "x-men-apocalypse-2016", "dark-phoenix-2019"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "x-men-2000", "target": "x2-x-men-united-2003", "fact_kind": "sequel", "explanation_ja": "旧三部作の第1作から第2作へ。"},
+    {"source": "x2-x-men-united-2003", "target": "x-men-the-last-stand-2006", "fact_kind": "sequel", "explanation_ja": "旧三部作の完結編へ。"},
+    {"source": "x-men-the-last-stand-2006", "target": "the-wolverine-2013", "fact_kind": "aftermath", "explanation_ja": "旧三部作の後のローガンを追う。"},
+    {"source": "the-wolverine-2013", "target": "logan-2017", "fact_kind": "sequel", "target_caution_ja": "時間軸未確定", "explanation_ja": "ローガンを軸に観る道筋。時間軸がそのまま続くかは断定していません。"},
+    {"source": "the-wolverine-2013", "target": "x-men-days-of-future-past-2014", "fact_kind": "lead_in", "explanation_ja": "旧世代の人物が再び集まるきっかけをたどる。"},
+    {"source": "x-men-first-class-2011", "target": "x-men-days-of-future-past-2014", "fact_kind": "crossover", "explanation_ja": "旧三部作の人物と若い世代が一つの物語に集まる。"},
+    {"source": "x-men-days-of-future-past-2014", "target": "x-men-apocalypse-2016", "fact_kind": "sequel", "explanation_ja": "過去が変わった後の若い世代の物語へ。"},
+    {"source": "x-men-apocalypse-2016", "target": "dark-phoenix-2019", "fact_kind": "sequel", "explanation_ja": "若い世代のジーンを中心とする物語へ。"}
+  ],
+  "crossovers": [],
+  "watch_guidance": [
+    {"target_work_id": "x-men-days-of-future-past-2014", "lane_id": "younger", "role": "optional_context", "note_ja": "若い世代を追いたい人は『ファースト・ジェネレーション』から。"},
+    {"target_work_id": "x-men-days-of-future-past-2014", "lane_id": "original", "role": "optional_context", "note_ja": "未来側の人物を知りたい人は旧三部作から。"}
+  ],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-x-men-the-last-stand-2006-x-men-days-of-future-past-2014-story-link", "note_ja": "旧三部作の人物のつながりは残し、地図ではSAMURAI経由でたどる。"}
+  ]
+}

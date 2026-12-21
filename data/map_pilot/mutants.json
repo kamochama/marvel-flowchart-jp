@@ -1,0 +1,14 @@
+{
+  "lanes": [
+    {"lane_id": "logan", "label_ja": "ウルヴァリン", "work_ids": ["x-men-origins-wolverine-2009", "the-wolverine-2013", "logan-2017"]},
+    {"lane_id": "mutants", "label_ja": "若いミュータント", "work_ids": ["the-new-mutants-2020"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "x-men-origins-wolverine-2009", "target": "the-wolverine-2013", "fact_kind": "sequel", "explanation_ja": "ローガンを主役とする映画をたどる。"},
+    {"source": "the-wolverine-2013", "target": "logan-2017", "fact_kind": "sequel", "explanation_ja": "ローガンを軸に観る道筋。時間軸がそのまま続くかは保留。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": []
+}

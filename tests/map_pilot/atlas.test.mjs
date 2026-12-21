@@ -1,0 +1,322 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fixture, descendants } from './dom-fixture.mjs';
+import { mountMap } from '../../views/map_pilot/app.mjs';
+import { createRouteResolver } from '../../views/map_pilot/route.mjs';
+
+const load = slug => JSON.parse(readFileSync(join(process.env.ATLAS_DIR, slug + '.json'), 'utf8'));
+test('search opens the work on every applicable map and clears with Escape', () => {
+  const { root } = fixture(390);
+  mountMap(root, load('space'));
+  const field = descendants(root).find(node => node.tagName === 'input');
+  assert.ok(field, 'missing search field');
+  const results = () => descendants(root).filter(node => node.className === 'search-hit')
+    .map(node => node.getAttribute('href')).sort();
+  const search = query => {
+    field.value = query;
+    field.dispatchEvent(new Event('input'));
+    return results();
+  };
+  assert.deepEqual(search('のーうぇい ほーむ'), [
+    'index.html?work=spider-man-no-way-home-2021', 'magic.html?work=spider-man-no-way-home-2021',
+    'mcu.html?work=spider-man-no-way-home-2021', 'sony.html?work=spider-man-no-way-home-2021']);
+  assert.deepEqual(search('ＧＵＡＲＤＩＡＮＳ of the Galaxy Vol 2'), [
+    'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
+  assert.deepEqual(search('???'), []);
+  assert.deepEqual(search('マダム ウェブ'), ['sony.html?work=madame-web-2024']);
+  assert.deepEqual(search('該当なし'), []);
+  assert.equal(search('エンドゲーム').length, 9);
+  field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  assert.deepEqual(results(), []);
+  assert.equal(field.value, '');
+});
+test('story links from the team are identified before opening details', () => {
+  for (const [slug, target] of [['mcu', 'spider-man-homecoming-2017'], ['mcu', 'spider-man-far-from-home-2019'],
+    ['founders', 'captain-america-civil-war-2016']]) {
+    const { root } = fixture(390);
+    mountMap(root, load(slug));
+    const card = descendants(root).find(n => n.getAttribute('data-work-id') === target);
+    assert.ok(card.children.some(n => n.textContent.includes('アベンジャーズとの接点')), target);
+  }
+});
+test('overview shows the routes into Deadpool & Wolverine and links to their detail maps', () => {
+  const { root } = fixture(390);
+  mountMap(root, load('atlas'), 'deadpool-wolverine-2024');
+  const nodes = descendants(root);
+  const lit = nodes.filter(n => n.getAttribute('data-lit') === 'true').map(n => n.getAttribute('data-edge-id'));
+  assert.ok(lit.includes('bridge:loki-s2-2023:deadpool-wolverine-2024'));
+  assert.ok(!lit.includes('sequel:loki-s1-2021:loki-s2-2023'));
+  assert.ok(lit.includes('story:logan-2017:deadpool-wolverine-2024'));
+  assert.ok(lit.includes('series:the-wolverine-2013:logan-2017'));
+  const logan = nodes.find(n => n.getAttribute('data-work-id') === 'logan-2017');
+  assert.ok(logan.children.some(n => n.textContent === '時間軸未確定'));
+  assert.ok(nodes.some(n => n.getAttribute('href') === 'tva.html?work=deadpool-wolverine-2024'));
+});
+
+test('curves clear unrelated cards in tall and short simulated grid rows', () => {
+  for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels',
+    'magic', 'witches', 'tva', 'what_if', 'quantum', 'atlas', 'animated_spider', 'animated_xmen', 'wakanda', 'shield',
+    'defenders', 'street', 'frank', 'sony', 'legacy_films', 'shorts', 'legacy_tv', 'mutants', 'future', 'other_mcu']) {
+    for (const width of [390, 1080]) {
+      const { root, setWidth } = fixture(width);
+      mountMap(root, load(slug));
+      const all = descendants(root);
+      const cards = all.filter(n => n.getAttribute('data-work-id'));
+      assert.equal(new Set(cards.map(n => [n.style.get('grid-column'), n.style.get('grid-row')].join('/'))).size,
+        cards.length, slug);
+      const columns = load(slug).lanes.length;
+      for (const card of cards) {
+        const col = parseInt(card.style.get('grid-column'), 10);
+        const row = Number(card.style.get('grid-row'));
+        const wide = card.style.get('grid-column') === '1 / -1';
+        const w = width === 390 ? 84 : 120;
+        const gap = width === 390 ? 8 : 28;
+        const x = wide ? (columns - 1) * (w + gap) / 2 - 60 : (col - 1) * (w + gap);
+        const y = (row - 1) * 118 + Math.floor((row - 1) / 2) * 64;
+        const h = row % 2 ? 84 : 148;
+        const boxWidth = wide ? w + 120 : w;
+        card.getBoundingClientRect = () => ({ left: x, top: y, width: boxWidth, height: h, right: x + boxWidth, bottom: y + h });
+      }
+      setWidth(width);
+      for (const path of all.filter(n => n.getAttribute('data-edge-id'))) {
+        const id = path.getAttribute('data-edge-id');
+        const points = path.getAttribute('d').slice(1).split(/[ ,C]+/).map(Number);
+        assert.equal(points.length, 8);
+        for (let k = 0; k <= 100; k++) {
+          const t = k / 100, s = 1 - t;
+          const at = i => s**3 * points[i] + 3*s*s*t * points[i+2] + 3*s*t*t * points[i+4] + t**3 * points[i+6];
+          const x = at(0), y = at(1);
+          for (const card of cards) {
+            const box = card.getBoundingClientRect();
+            assert.ok(x < box.left || x > box.right || y < box.top || y > box.bottom,
+              [width, id, card.getAttribute('data-work-id')].join(' '));
+          }
+        }
+      }
+    }
+  }
+});
+test('mouse drag pans the wide MCU board without clearing the selection', () => {
+  const { root } = fixture(900);
+  mountMap(root, load('mcu'), 'thor-2011');
+  const board = descendants(root).find(n => n.className === 'map-board');
+  const frame = descendants(root).find(n => n.className === 'map-frame');
+  frame.scrollLeft = 0;
+  frame.scrollWidth = 1400;
+  frame.clientWidth = 900;
+  const send = (type, x) => board.dispatchEvent(Object.assign(new Event(type),
+    { pointerType: 'mouse', clientX: x, pointerId: 11, button: 0 }));
+  send('pointerdown', 300);
+  send('pointermove', 180);
+  send('pointerup', 180);
+  send('click', 180);
+  assert.equal(frame.scrollLeft, 120);
+  const selected = () => descendants(root).filter(n => n.getAttribute('aria-pressed') === 'true');
+  assert.equal(selected().length, 1);
+  send('pointerdown', 180);
+  send('pointerup', 180);
+  send('click', 180);
+  assert.equal(selected().length, 0);
+});
+const avengers = 'the-avengers-2012';
+const team = ['sequel:iron-man-2008:iron-man-2-2010',
+  'assembly:iron-man-2-2010:the-avengers-2012', 'assembly:thor-2011:the-avengers-2012',
+  'assembly:the-incredible-hulk-2008:the-avengers-2012',
+  'assembly:captain-america-the-first-avenger-2011:the-avengers-2012'];
+const old = ['series:x-men-2000:x2-x-men-united-2003', 'series:x2-x-men-united-2003:x-men-the-last-stand-2006',
+  'story:x-men-the-last-stand-2006:the-wolverine-2013'];
+const convergence = [...old, 'story:the-wolverine-2013:x-men-days-of-future-past-2014',
+  'assembly:x-men-first-class-2011:x-men-days-of-future-past-2014'];
+const born = 'daredevil-born-again-s1-2025';
+const peter = [
+  'assembly:thor-2011:the-avengers-2012', 'sequel:thor-2011:thor-the-dark-world-2013',
+  'assembly:thor-the-dark-world-2013:avengers-age-of-ultron-2015',
+  'sequel:the-avengers-2012:avengers-age-of-ultron-2015',
+  'story:avengers-age-of-ultron-2015:captain-america-civil-war-2016',
+  'story:captain-america-civil-war-2016:spider-man-homecoming-2017',
+];
+const finale = [...peter, 'sequel:thor-the-dark-world-2013:thor-ragnarok-2017',
+  'assembly:thor-ragnarok-2017:avengers-infinity-war-2018',
+  'assembly:captain-america-civil-war-2016:avengers-infinity-war-2018',
+  'assembly:spider-man-homecoming-2017:avengers-infinity-war-2018',
+  'sequel:avengers-infinity-war-2018:avengers-endgame-2019'];
+const iron = [
+  'sequel:iron-man-2008:iron-man-2-2010',
+  'sequel:iron-man-2-2010:iron-man-3-2013',
+  'assembly:iron-man-2-2010:the-avengers-2012',
+  'assembly:captain-america-the-first-avenger-2011:the-avengers-2012',
+  'story:the-avengers-2012:iron-man-3-2013',
+];
+const steve = 'sequel:captain-america-the-first-avenger-2011:captain-america-the-winter-soldier-2014';
+const reunion = [...iron, steve,
+  'sequel:the-avengers-2012:avengers-age-of-ultron-2015',
+  'story:iron-man-3-2013:avengers-age-of-ultron-2015',
+  'assembly:captain-america-the-winter-soldier-2014:avengers-age-of-ultron-2015'];
+const guardians = 'sequel:guardians-of-the-galaxy-2014:guardians-of-the-galaxy-vol-2-2017';
+const battle = 'sequel:avengers-infinity-war-2018:avengers-endgame-2019';
+const loki = ['story:avengers-endgame-2019:loki-s1-2021', 'sequel:loki-s1-2021:loki-s2-2023'];
+const wasp = ['assembly:ant-man-2015:captain-america-civil-war-2016',
+  'story:captain-america-civil-war-2016:ant-man-and-the-wasp-2018',
+  'sequel:ant-man-2015:ant-man-and-the-wasp-2018'];
+for (const [slug, target, expected] of [
+  ['sony', 'morbius-2022', ['bridge:spider-man-no-way-home-2021:morbius-2022']],
+  ['frank', 'the-punisher-s2-2019', ['sequel:daredevil-s1-2015:daredevil-s2-2016',
+    'spinoff:daredevil-s2-2016:the-punisher-s1-2017', 'sequel:the-punisher-s1-2017:the-punisher-s2-2019']],
+  ['legacy_films', 'blade-mcu-tba-tba', []],
+  ['legacy_tv', 'runaways-20172019', ['assembly:cloak-dagger-20182019:runaways-20172019']],
+  ['future', 'avengers-doomsday-2026-12-18', [
+    'story:thunderbolts-new-avengers-2025:avengers-doomsday-2026-12-18',
+    'bridge:the-fantastic-four-first-steps-2025:avengers-doomsday-2026-12-18']],
+  ['wakanda', 'ironheart-2025', ['story:avengers-age-of-ultron-2015:captain-america-civil-war-2016',
+    'story:captain-america-civil-war-2016:black-panther-2018',
+    'sequel:black-panther-2018:black-panther-wakanda-forever-2022',
+    'spinoff:black-panther-wakanda-forever-2022:ironheart-2025']],
+  ['wakanda', 'eyes-of-wakanda-2025', ['lore:black-panther-2018:eyes-of-wakanda-2025']],
+  ['shield', 'captain-america-brave-new-world-2025', [
+    'story:avengers-endgame-2019:the-falcon-and-the-winter-soldier-2021',
+    'story:the-falcon-and-the-winter-soldier-2021:captain-america-brave-new-world-2025',
+    'story:the-incredible-hulk-2008:captain-america-brave-new-world-2025']],
+  ['shield', 'thunderbolts-new-avengers-2025', [
+    'story:avengers-endgame-2019:the-falcon-and-the-winter-soldier-2021',
+    'story:the-falcon-and-the-winter-soldier-2021:thunderbolts-new-avengers-2025',
+    'story:ant-man-and-the-wasp-2018:thunderbolts-new-avengers-2025']],
+  ['animated_spider', 'spider-man-beyond-the-spider-verse-tba', [
+    'sequel:spider-man-into-the-spider-verse-2018:spider-man-across-the-spider-verse-2023',
+    'series:spider-man-across-the-spider-verse-2023:spider-man-beyond-the-spider-verse-tba']],
+  ['animated_spider', 'your-friendly-neighborhood-spider-man-s2-2026', [
+    'sequel:your-friendly-neighborhood-spider-man-s1-2025:your-friendly-neighborhood-spider-man-s2-2026']],
+  ['animated_xmen', 'x-men-97-s2-2026-07-01', [
+    'sequel:x-men-the-animated-series-19921997:x-men-97-s1-2024',
+    'sequel:x-men-97-s1-2024:x-men-97-s2-2026-07-01']],
+  ['magic', 'doctor-strange-in-the-multiverse-of-madness-2022', [
+    'sequel:doctor-strange-2016:doctor-strange-in-the-multiverse-of-madness-2022',
+    'bridge:spider-man-no-way-home-2021:doctor-strange-in-the-multiverse-of-madness-2022',
+    'story:wandavision-2021:doctor-strange-in-the-multiverse-of-madness-2022']],
+  ['witches', 'visionquest-2026-10-14', ['spinoff:wandavision-2021:agatha-all-along-2024',
+    'series:agatha-all-along-2024:visionquest-2026-10-14']],
+  ['tva', 'loki-s2-2023', loki],
+  ['tva', 'deadpool-wolverine-2024', [
+    'bridge:loki-s2-2023:deadpool-wolverine-2024',
+    'sequel:deadpool-2016:deadpool-2-2018', 'story:deadpool-2-2018:deadpool-wolverine-2024',
+    'story:logan-2017:deadpool-wolverine-2024']],
+  ['what_if', 'marvel-zombies-s1-2025', ['spinoff:what-if-s1-2021:marvel-zombies-s1-2025']],
+  ['what_if', 'what-if-s3-2024', ['series:what-if-s1-2021:what-if-s2-2023','series:what-if-s2-2023:what-if-s3-2024']],
+  ['quantum', 'avengers-endgame-2019', [...wasp, 'story:ant-man-and-the-wasp-2018:avengers-endgame-2019']],
+  ['quantum', 'ant-man-and-the-wasp-quantumania-2023', [...wasp,
+    'sequel:ant-man-and-the-wasp-2018:ant-man-and-the-wasp-quantumania-2023',
+    'lore:avengers-endgame-2019:ant-man-and-the-wasp-quantumania-2023']],
+  ['space', 'avengers-endgame-2019', [guardians, battle,
+    'assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018']],
+  ['space', 'guardians-of-the-galaxy-vol-3-2023', [guardians,
+    'story:guardians-of-the-galaxy-vol-2-2017:the-guardians-of-the-galaxy-holiday-special-2022',
+    'story:the-guardians-of-the-galaxy-holiday-special-2022:guardians-of-the-galaxy-vol-3-2023']],
+  ['space', 'i-am-groot-s1-2022', ['side_story:guardians-of-the-galaxy-vol-2-2017:i-am-groot-s1-2022']],
+  ['space', 'i-am-groot-s2-2023', ['series:i-am-groot-s1-2022:i-am-groot-s2-2023']],
+  ['marvels', 'avengers-endgame-2019', [battle, 'assembly:captain-marvel-2019:avengers-endgame-2019']],
+  ['marvels', 'the-marvels-2023', ['sequel:captain-marvel-2019:the-marvels-2023',
+    'story:ms-marvel-2022:the-marvels-2023']],
+  ['marvels', 'secret-invasion-2023', ['lore:captain-marvel-2019:secret-invasion-2023']],
+  ['mcu', 'thor-love-and-thunder-2022', ['sequel:thor-2011:thor-the-dark-world-2013',
+    'sequel:thor-the-dark-world-2013:thor-ragnarok-2017', 'sequel:thor-ragnarok-2017:thor-love-and-thunder-2022']],
+  ['founders', 'iron-man-3-2013', iron],
+  ['founders', 'captain-america-the-winter-soldier-2014', [steve]],
+  ['founders', 'avengers-age-of-ultron-2015', reunion],
+  ['founders', 'captain-america-civil-war-2016', [...reunion,
+    'sequel:captain-america-the-winter-soldier-2014:captain-america-civil-war-2016',
+    'story:avengers-age-of-ultron-2015:captain-america-civil-war-2016']],
+  ['mcu', 'spider-man-homecoming-2017', peter],
+  ['mcu', 'avengers-endgame-2019', finale],
+  ['mcu', 'spider-man-far-from-home-2019', [...finale,
+    'story:avengers-endgame-2019:spider-man-far-from-home-2019',
+    'sequel:spider-man-homecoming-2017:spider-man-far-from-home-2019']],
+  ['avengers', avengers, team],
+  ['avengers', 'iron-man-2-2010', [team[0]]],
+  ['xmen', 'logan-2017', [...old, 'series:the-wolverine-2013:logan-2017']],
+  ['xmen', 'x-men-days-of-future-past-2014', convergence],
+  ['xmen', 'dark-phoenix-2019', [...convergence,
+    'series:x-men-days-of-future-past-2014:x-men-apocalypse-2016', 'series:x-men-apocalypse-2016:dark-phoenix-2019']],
+  ['daredevil', 'daredevil-s3-2018', ['sequel:daredevil-s1-2015:daredevil-s2-2016',
+    'assembly:daredevil-s2-2016:the-defenders-2017', 'story:the-defenders-2017:daredevil-s3-2018']],
+  ['daredevil', born, []],
+  ['daredevil', 'daredevil-born-again-s2-2026', ['sequel:daredevil-born-again-s1-2025:daredevil-born-again-s2-2026']],
+]) {
+  test('independent route and lit map for ' + slug + '/' + target, () => {
+    const graph = load(slug);
+    const expectedWorks = [...new Set([target, ...expected.flatMap(id => id.split(':').slice(1))])].sort();
+    assert.deepEqual(createRouteResolver(graph)(target), { workIds: expectedWorks, edgeIds: [...expected].sort() });
+    const { root, setWidth } = fixture(1080);
+    const map = mountMap(root, graph);
+    map.select(target);
+    for (const width of [1080, 390, 760]) {
+      setWidth(width);
+      const all = descendants(root);
+      const lit = attr => all.filter(n => n.getAttribute('data-lit') === 'true' && n.getAttribute(attr))
+        .map(n => n.getAttribute(attr)).sort();
+      assert.deepEqual(lit('data-work-id'), expectedWorks);
+      assert.deepEqual(lit('data-edge-id'), [...expected].sort());
+      const nodes = all.filter(n => n.getAttribute('data-work-id'));
+      if (slug === 'quantum') {
+        const card = nodes.find(n => n.getAttribute('data-work-id') === 'ant-man-and-the-wasp-quantumania-2023');
+        assert.ok(card.children.some(n => n.textContent.includes('背景は出典確認中')));
+      }
+      if (slug === 'mcu') {
+        const iw = nodes.find(n => n.getAttribute('data-work-id') === 'avengers-infinity-war-2018');
+        assert.notEqual(iw.style.get('grid-column'), '1 / -1', 'Peter’s ongoing line needs its own column');
+      }
+      const slot = (n, axis) => parseInt(n.style.get('grid-' + axis), 10);
+      const axis = width <= 680 ? 'row' : 'column';
+      const ranks = new Map(nodes.map(n => [n.getAttribute('data-work-id'), slot(n, axis)]));
+      if (slug === 'founders') {
+        assert.equal(ranks.get('iron-man-3-2013'), ranks.get('captain-america-the-winter-soldier-2014'));
+        assert.equal(ranks.get('iron-man-2-2010'), ranks.get('captain-america-the-first-avenger-2011'));
+      }
+      for (const edge of graph.edges) assert.ok(ranks.get(edge.source_work_id) < ranks.get(edge.target_work_id), edge.edge_id);
+      for (const n of nodes) {
+        if (n.style.get('grid-column') === '1 / -1') {
+          assert.equal(nodes.filter(m => slot(n, 'row') === slot(m, 'row')).length, 1);
+        }
+      }
+      const text = all.map(n => n.textContent).join(' ');
+      const status = all.find(n => n.getAttribute('role') === 'status');
+      assert.doesNotMatch(status.textContent, /前史/);
+      if (slug === 'daredevil') {
+        const note = all.find(n => n.className === 'map-caution');
+        assert.match(note?.textContent ?? '', /旧S3.*ボーン・アゲイン.*確認中/);
+        assert.equal(note.getAttribute('data-fact-id'), 'work-relation-daredevil-s3-2018-daredevil-born-again-s1-2025-sequel');
+      }
+      if (target === avengers) {
+        assert.equal(all.filter(n => n.getAttribute('data-review') === 'legacy_seed').length, 4);
+        const arrivals = all.filter(n => n.getAttribute('data-kind') === 'assembly');
+        const tips = arrivals.map(path => path.getAttribute('d').split(' ').at(-1));
+        assert.equal(new Set(tips).size, 4, 'each hero should have a separate arrowhead');
+        assert.match(text, /出典確認中/);
+        assert.doesNotMatch(text, /別の世界/);
+      }
+      if (target === 'logan-2017') {
+        assert.match(text, /時間軸.*断定/);
+        const logan = nodes.find(n => n.getAttribute('data-work-id') === target);
+        assert.ok(logan.children.some(n => n.textContent.includes('時間軸未確定')));
+        const other = nodes.find(n => n.getAttribute('data-work-id') === 'x-men-first-class-2011');
+        const label = all.find(n => n.className === 'lane-label' && n.getAttribute('data-lane') === 'younger');
+        if (width <= 680) assert.equal(slot(label, 'row'), slot(other, 'row') - 1);
+        else assert.equal(slot(label, 'column'), slot(other, 'column'));
+      }
+    }
+    const board = descendants(root).find(n => n.className === 'map-board');
+    board.dispatchEvent(new Event('click'));
+    assert.equal(descendants(root).filter(n => n.getAttribute('data-lit') === 'true').length, 0);
+  });
+}
+
+test('switching maps carries the selected work but recomputes the route', () => {
+  const { root } = fixture(390);
+  const id = 'spider-man-no-way-home-2021';
+  mountMap(root, load('mcu'), id);
+  const link = descendants(root).find(n => n.getAttribute('href') === 'index.html?work=' + id);
+  assert.ok(link);
+  const next = fixture(390).root;
+  mountMap(next, load('spider_man'), new URL(link.getAttribute('href'), 'https://example.org/').searchParams.get('work'));
+  assert.equal(descendants(next).filter(n => n.getAttribute('data-edge-id') && n.getAttribute('data-lit') === 'true').length, 7);
+});
