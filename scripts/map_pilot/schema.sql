@@ -1,7 +1,8 @@
 CREATE TABLE works (
     work_id TEXT PRIMARY KEY,
     title_ja TEXT NOT NULL,
-    year INTEGER
+    year INTEGER,
+    release_label TEXT
 );
 CREATE TABLE lanes (
     lane_id TEXT PRIMARY KEY,

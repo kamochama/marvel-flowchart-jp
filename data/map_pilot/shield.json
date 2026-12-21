@@ -1,0 +1,22 @@
+{
+  "lanes": [
+    {"lane_id": "legacy", "label_ja": "盾を引き継ぐ", "work_ids": ["avengers-endgame-2019", "the-falcon-and-the-winter-soldier-2021", "captain-america-brave-new-world-2025"]},
+    {"lane_id": "team", "label_ja": "サンダーボルツ", "work_ids": ["thunderbolts-new-avengers-2025"]},
+    {"lane_id": "ross", "label_ja": "ロスとスターンズ", "work_ids": ["the-incredible-hulk-2008"]},
+    {"lane_id": "ghost", "label_ja": "ゴースト", "work_ids": ["ant-man-and-the-wasp-2018"]}
+  ],
+  "sequels": [],
+  "links": [
+    {"source": "avengers-endgame-2019", "target": "the-falcon-and-the-winter-soldier-2021", "fact_kind": "story_link", "explanation_ja": "盾を託されたサムの物語。"},
+    {"source": "the-falcon-and-the-winter-soldier-2021", "target": "captain-america-brave-new-world-2025", "fact_kind": "story_link", "explanation_ja": "キャプテン・アメリカになったサムの物語へ。"},
+    {"source": "the-incredible-hulk-2008", "target": "captain-america-brave-new-world-2025", "fact_kind": "story_link", "explanation_ja": "ロスとスターンズの背景をたどる。"},
+    {"source": "the-falcon-and-the-winter-soldier-2021", "target": "thunderbolts-new-avengers-2025", "fact_kind": "lead_in", "explanation_ja": "バッキーとジョン・ウォーカーを知る参考。"},
+    {"source": "ant-man-and-the-wasp-2018", "target": "thunderbolts-new-avengers-2025", "fact_kind": "lead_in", "explanation_ja": "ゴーストの出発点を知る参考。"}
+  ],
+  "crossovers": [],
+  "comparisons": [],
+  "watch_guidance": [
+    {"target_work_id": "captain-america-brave-new-world-2025", "lane_id": "legacy", "role": "optional_context", "note_ja": "サムの歩みを知りたい人は、盾を託された『エンドゲーム』から。"},
+    {"target_work_id": "thunderbolts-new-avengers-2025", "lane_id": "team", "role": "optional_context", "note_ja": "前に登場した作品を、気になる人物ごとにたどれます。"}
+  ]
+}

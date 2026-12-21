@@ -1,0 +1,41 @@
+"""Assemble an overview from explicitly selected, already checked regional edges."""
+
+import json
+from pathlib import Path
+
+
+def project_overview(config_path: Path, maps: dict) -> dict:
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    catalogue = {work["work_id"]: work for graph in maps.values() for work in graph["works"]}
+    lanes, works, edges, relations = [], {}, {}, {}
+    for lane in config["lanes"]:
+        ids = lane["work_ids"]
+        if not ids:
+            raise ValueError(f"empty overview lane: {lane['lane_id']}")
+        for work_id in ids:
+            if work_id not in catalogue or work_id in works:
+                raise ValueError(f"invalid overview work: {work_id}")
+            works[work_id] = catalogue[work_id]
+        lanes.append(dict(lane, entry_work_id=ids[0]))
+
+    for slug, edge_ids in config["map_edges"].items():
+        region = maps[slug]
+        region_edges = {edge["edge_id"]: edge for edge in region["edges"]}
+        region_relations = {relation["relation_id"]: relation for relation in region["relations"]}
+        for edge_id in edge_ids:
+            edge = region_edges.get(edge_id)
+            if (edge is None or edge_id in edges
+                    or edge["source_work_id"] not in works or edge["target_work_id"] not in works):
+                raise ValueError(f"invalid overview edge: {slug}/{edge_id}")
+            edges[edge_id] = edge
+            relation_id = edge["relation_id"]
+            relations[relation_id] = region_relations[relation_id]
+
+    cautions = {}
+    for graph in maps.values():
+        for row in graph["inventory"]:
+            if row["kind"] == "work_caution" and row["id"] in works:
+                cautions[row["id"]] = row
+    return {"schema_version": 1, "works": list(works.values()), "lanes": lanes,
+            "relations": list(relations.values()), "edges": list(edges.values()), "watch_guidance": [],
+            "inventory": list(cautions.values())}

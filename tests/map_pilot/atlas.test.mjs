@@ -26,7 +26,7 @@ test('search opens the work on every applicable map and clears with Escape', () 
     'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
   assert.deepEqual(search('???'), []);
   assert.deepEqual(search('該当なし'), []);
-  assert.equal(search('エンドゲーム').length, 5);
+  assert.equal(search('エンドゲーム').length, 6);
   field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   assert.deepEqual(results(), []);
   assert.equal(field.value, '');
@@ -40,10 +40,22 @@ test('story links from the team are identified before opening details', () => {
     assert.ok(card.children.some(n => n.textContent.includes('アベンジャーズとの接点')), target);
   }
 });
+test('overview shows the routes into Deadpool & Wolverine and links to their detail maps', () => {
+  const { root } = fixture(390);
+  mountMap(root, load('atlas'), 'deadpool-wolverine-2024');
+  const nodes = descendants(root);
+  const lit = nodes.filter(n => n.getAttribute('data-lit') === 'true').map(n => n.getAttribute('data-edge-id'));
+  assert.ok(lit.includes('bridge:loki-s2-2023:deadpool-wolverine-2024'));
+  assert.ok(lit.includes('story:logan-2017:deadpool-wolverine-2024'));
+  assert.ok(lit.includes('series:the-wolverine-2013:logan-2017'));
+  const logan = nodes.find(n => n.getAttribute('data-work-id') === 'logan-2017');
+  assert.ok(logan.children.some(n => n.textContent === '時間軸未確定'));
+  assert.ok(nodes.some(n => n.getAttribute('href') === 'tva.html?work=deadpool-wolverine-2024'));
+});
 
 test('curves clear unrelated cards in tall and short simulated grid rows', () => {
   for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels',
-    'magic', 'witches', 'tva', 'what_if', 'quantum']) {
+    'magic', 'witches', 'tva', 'what_if', 'quantum', 'atlas', 'animated_spider', 'animated_xmen', 'wakanda', 'shield']) {
     for (const width of [390, 1080]) {
       const { root, setWidth } = fixture(width);
       mountMap(root, load(slug));
@@ -144,6 +156,27 @@ const wasp = ['assembly:ant-man-2015:captain-america-civil-war-2016',
   'story:captain-america-civil-war-2016:ant-man-and-the-wasp-2018',
   'sequel:ant-man-2015:ant-man-and-the-wasp-2018'];
 for (const [slug, target, expected] of [
+  ['wakanda', 'ironheart-2025', ['story:avengers-age-of-ultron-2015:captain-america-civil-war-2016',
+    'story:captain-america-civil-war-2016:black-panther-2018',
+    'sequel:black-panther-2018:black-panther-wakanda-forever-2022',
+    'spinoff:black-panther-wakanda-forever-2022:ironheart-2025']],
+  ['wakanda', 'eyes-of-wakanda-2025', ['lore:black-panther-2018:eyes-of-wakanda-2025']],
+  ['shield', 'captain-america-brave-new-world-2025', [
+    'story:avengers-endgame-2019:the-falcon-and-the-winter-soldier-2021',
+    'story:the-falcon-and-the-winter-soldier-2021:captain-america-brave-new-world-2025',
+    'story:the-incredible-hulk-2008:captain-america-brave-new-world-2025']],
+  ['shield', 'thunderbolts-new-avengers-2025', [
+    'story:avengers-endgame-2019:the-falcon-and-the-winter-soldier-2021',
+    'story:the-falcon-and-the-winter-soldier-2021:thunderbolts-new-avengers-2025',
+    'story:ant-man-and-the-wasp-2018:thunderbolts-new-avengers-2025']],
+  ['animated_spider', 'spider-man-beyond-the-spider-verse-tba', [
+    'sequel:spider-man-into-the-spider-verse-2018:spider-man-across-the-spider-verse-2023',
+    'series:spider-man-across-the-spider-verse-2023:spider-man-beyond-the-spider-verse-tba']],
+  ['animated_spider', 'your-friendly-neighborhood-spider-man-s2-2026', [
+    'sequel:your-friendly-neighborhood-spider-man-s1-2025:your-friendly-neighborhood-spider-man-s2-2026']],
+  ['animated_xmen', 'x-men-97-s2-2026-07-01', [
+    'sequel:x-men-the-animated-series-19921997:x-men-97-s1-2024',
+    'sequel:x-men-97-s1-2024:x-men-97-s2-2026-07-01']],
   ['magic', 'doctor-strange-in-the-multiverse-of-madness-2022', [
     'sequel:doctor-strange-2016:doctor-strange-in-the-multiverse-of-madness-2022',
     'bridge:spider-man-no-way-home-2021:doctor-strange-in-the-multiverse-of-madness-2022',

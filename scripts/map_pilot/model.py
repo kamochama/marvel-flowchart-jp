@@ -208,6 +208,14 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
             inventory.append({"kind": "work", "id": work_id, "disposition": "from_existing_fact",
                               "note_ja": "works.csv の作品IDに対応する。"})
 
+    by_id = {work["work_id"]: work for work in works}
+    for work_id, note in config.get("release_date_holds", {}).items():
+        if work_id not in by_id or not isinstance(note, str) or not note.strip():
+            raise ValueError(f"invalid release date hold: {work_id}")
+        by_id[work_id].update(year=None, release_label="日程確認中")
+        inventory.append({"kind": "release_date_hold", "id": work_id, "disposition": "editorial",
+                          "note_ja": note})
+
     for item in config["sequels"]:
         fact_id = item["fact_id"]
         fact = facts.row("work_relations.csv", fact_id)

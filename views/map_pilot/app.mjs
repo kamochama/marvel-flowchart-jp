@@ -287,6 +287,8 @@ export function mountMap(root, graph, initialWork = null) {
   }
   legend.append(direction);
   const frame = element(doc, 'div', 'map-frame');
+  frame.setAttribute('role', 'group');
+  frame.setAttribute('aria-label', '作品の相関図');
   frame.append(board);
   const notes = graph.inventory.filter(row => row.kind === 'map_caution').map(row => {
     const note = element(doc, 'p', 'map-caution', row.note_ja);
@@ -323,18 +325,26 @@ export function mountMap(root, graph, initialWork = null) {
   function draw() {
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
+      const tracks = vertical ? graph.lanes.length : last;
+      const minimum = !vertical ? '7.5rem' : graph.lanes.length > 4 ? '4.25rem' : '0';
       board.style.setProperty('grid-template-columns',
-        `repeat(${vertical ? graph.lanes.length : last}, minmax(${vertical ? '0' : '7.5rem'}, 1fr))`);
+        `repeat(${tracks}, minmax(${minimum}, 1fr))`);
+      board.style.setProperty('--lanes', String(graph.lanes.length));
+      board.setAttribute('data-many-lanes', String(graph.lanes.length > 4));
       board.style.setProperty('--stages', String(last));
       for (const { node, desktop, phone } of slots) {
         const [column, row] = vertical ? phone : desktop;
         node.style.setProperty('grid-column', String(column));
         node.style.setProperty('grid-row', String(row));
       }
-      direction.textContent = vertical ? '下へたどる ↓' : '右へたどる →';
     }
     const outer = board.getBoundingClientRect();
-    board.setAttribute('data-pannable', String(!vertical && frame.scrollWidth > frame.clientWidth));
+    const overflow = frame.scrollWidth > frame.clientWidth;
+    frame.setAttribute('tabindex', overflow ? '0' : '-1');
+    board.setAttribute('data-pannable', String(overflow));
+    direction.textContent = vertical
+      ? (overflow ? '下へたどる ↓　左右に動かして系列を見る ↔' : '下へたどる ↓')
+      : '右へたどる →';
     if (!outer.width || !outer.height) return;
     lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
     const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));

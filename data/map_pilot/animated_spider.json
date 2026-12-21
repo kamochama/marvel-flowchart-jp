@@ -1,0 +1,19 @@
+{
+  "lanes": [
+    {"lane_id": "miles", "label_ja": "マイルスとスパイダーバース", "work_ids": ["spider-man-into-the-spider-verse-2018", "spider-man-across-the-spider-verse-2023", "spider-man-beyond-the-spider-verse-tba"]},
+    {"lane_id": "animated_peter", "label_ja": "フレンドリー・ネイバーフッド", "work_ids": ["your-friendly-neighborhood-spider-man-s1-2025", "your-friendly-neighborhood-spider-man-s2-2026"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-spider-man-into-the-spider-verse-2018-spider-man-across-the-spider-verse-2023-sequel", "explanation_ja": "マイルスの物語の続編。"},
+    {"fact_id": "work-relation-your-friendly-neighborhood-spider-man-s1-2025-your-friendly-neighborhood-spider-man-s2-2026-sequel", "explanation_ja": "アニメシリーズの第2シーズン。"}
+  ],
+  "links": [
+    {"source": "spider-man-across-the-spider-verse-2023", "target": "spider-man-beyond-the-spider-verse-tba", "fact_kind": "sequel", "explanation_ja": "マイルスを中心にした映画シリーズの第3作。"}
+  ],
+  "crossovers": [],
+  "release_date_holds": {
+    "your-friendly-neighborhood-spider-man-s2-2026": "全件監査で公式一覧の年と移行元の値に食い違いが記録されている。2026-08-30-marvel-library-full-release-status-audit.md を参照。"
+  },
+  "comparisons": [],
+  "watch_guidance": []
+}

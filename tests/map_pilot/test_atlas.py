@@ -26,11 +26,12 @@ class AtlasTests(unittest.TestCase):
         build.build_atlas(ROOT, second)
         self.assertEqual((self.out / "coverage.json").read_bytes(), (second / "coverage.json").read_bytes())
         slugs = ("spider_man", "avengers", "xmen", "daredevil", "mcu", "founders", "space", "marvels",
-                 "magic", "witches", "tva", "what_if", "quantum")
+                 "magic", "witches", "tva", "what_if", "quantum", "animated_spider", "animated_xmen", "wakanda", "shield")
         for slug in slugs:
             html = (self.out / ("index.html" if slug == "spider_man" else slug + ".html")).read_text("utf-8")
             for page in ("index", *slugs[1:]):
                 self.assertIn(f'href="{page}.html"', html)
+            self.assertIn('href="atlas.html"', html)
             self.assertIn(f'data-graph="{slug}.json"', html)
             self.assertEqual((self.out / f"{slug}.json").read_bytes(), (second / f"{slug}.json").read_bytes())
             with closing(sqlite3.connect(self.out / f"{slug}.sqlite")) as db:
@@ -49,6 +50,21 @@ class AtlasTests(unittest.TestCase):
                     self.assertEqual(row, ("unmapped", "legacy_seed"))
         with self.assertRaisesRegex(ValueError, "output"):
             build.build_atlas(ROOT, self.out)
+
+    def test_atlas_projects_only_relations_already_available_in_detail_maps(self):
+        build.build_atlas(ROOT, self.out)
+        self.assertTrue((self.out / "atlas.html").exists())
+        graph = read_json(self.out / "atlas.json")
+        self.assertEqual([lane["lane_id"] for lane in graph["lanes"]],
+                         ["tva", "fox", "team", "guardians", "peter"])
+        detail_graphs = [read_json(self.out / f"{slug}.json") for slug in ("mcu", "space", "tva", "xmen")]
+        for edge in graph["edges"]:
+            self.assertTrue(any(edge in region["edges"] for region in detail_graphs), edge)
+            self.assertTrue(any(graph["related_maps"].get(edge["target_work_id"], [])))
+        self.assertIn({"label": "MCUの中心線", "page": "mcu.html"},
+                      graph["related_maps"]["avengers-endgame-2019"])
+        self.assertIn({"label": "X-MEN", "page": "xmen.html"}, graph["related_maps"]["logan-2017"])
+        self.assertIn("系列ごとの地図", (self.out / "atlas.html").read_text("utf-8"))
 
     def test_multiverse_connections_have_reviewed_support_without_asserting_travel(self):
         build.build_atlas(ROOT, self.out)
@@ -69,6 +85,16 @@ class AtlasTests(unittest.TestCase):
         vision = next(work for work in read_json(self.out / "witches.json")["works"]
                       if work["work_id"] == "visionquest-2026-10-14")
         self.assertEqual(vision["release_label"], "発表時の予定")
+
+    def test_animation_uses_work_ids_and_does_not_treat_conflicting_dates_as_certain(self):
+        build.build_atlas(ROOT, self.out)
+        graph = read_json(self.out / "animated_spider.json")
+        work = next(w for w in graph["works"] if w["work_id"] == "your-friendly-neighborhood-spider-man-s2-2026")
+        self.assertIsNone(work["year"])
+        self.assertEqual(work["release_label"], "日程確認中")
+        with closing(sqlite3.connect(self.out / "animated_spider.sqlite")) as db:
+            self.assertEqual(db.execute("SELECT year, release_label FROM works WHERE work_id = ?",
+                                        (work["work_id"],)).fetchone(), (None, "日程確認中"))
 
     def test_bridge_cannot_masquerade_as_a_character_crossing_or_reuse_an_unreviewed_claim(self):
         facts = CanonicalFacts(ROOT)

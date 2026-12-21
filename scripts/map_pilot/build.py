@@ -11,6 +11,7 @@ from string import Template
 
 from .coverage import compare_maps
 from .model import load_pilot, read_table
+from .overview import project_overview
 
 
 def write_database(model: dict, destination: Path) -> None:
@@ -20,7 +21,8 @@ def write_database(model: dict, destination: Path) -> None:
     with closing(sqlite3.connect(destination)) as db, db:
         db.execute("PRAGMA foreign_keys = ON")
         db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
-        db.executemany("INSERT INTO works VALUES (:work_id,:title_ja,:year)", model["works"])
+        db.executemany("INSERT INTO works VALUES (:work_id,:title_ja,:year,:release_label)",
+                       [{"release_label": None, **work} for work in model["works"]])
         db.executemany("INSERT INTO lanes VALUES (:lane_id,:label_ja,:entry_work_id)", model["lanes"])
         db.executemany("INSERT INTO lane_works VALUES (?,?,?)", [
             (lane["lane_id"], position, work_id)
@@ -63,7 +65,12 @@ MAPS = {
     "quantum": ("アントマン", "スコットの単独作と、チームでの戦いをたどれます。"),
     "xmen": ("X-MEN", "ローガンを追う道と、若い世代へつながる道。線は物語の見方を示しています。"),
     "daredevil": ("デアデビル", "旧シリーズをたどるか、ボーン・アゲインから始めるかを選べます。"),
+    "animated_spider": ("アニメのスパイダーマン", "マイルスの映画シリーズと、ピーターのアニメシリーズをそれぞれたどれます。"),
+    "animated_xmen": ("アニメのX-MEN", "90年代のアニメシリーズから『X-MEN '97』へ続きます。"),
+    "wakanda": ("ワカンダ", "ティ・チャラの物語からワカンダの歴史、リリの活躍へ。"),
+    "shield": ("盾を引き継ぐ", "サムの道と、バッキーやゴーストが集まる道をたどれます。"),
 }
+OVERVIEW = "atlas"
 
 
 def page_name(slug: str) -> str:
@@ -72,7 +79,8 @@ def page_name(slug: str) -> str:
 
 def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool) -> None:
     stem = slug if atlas else "graph"
-    write_database(model, staged / (f"{slug}.sqlite" if atlas else "map.sqlite"))
+    if slug != OVERVIEW:
+        write_database(model, staged / (f"{slug}.sqlite" if atlas else "map.sqlite"))
     (staged / f"{stem}.json").write_bytes(
         (json.dumps(model, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     )
@@ -82,12 +90,18 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
         for key, (label, _) in MAPS.items():
             current = ' aria-current="page"' if key == slug else ""
             links.append(f'<a href="{page_name(key)}"{current}>{label}</a>')
-        navigation = ('<details class="map-menu"><summary>地図を切り替える</summary>'
+        home = '' if slug == OVERVIEW else '<a class="overview-link" href="atlas.html">← 全体地図</a>'
+        navigation = (home + '<details class="map-menu"><summary>系列ごとの地図</summary>'
                       '<nav aria-label="地図を切り替える">' + "".join(links) + "</nav></details>")
-    name, hint = MAPS[slug]
+    if slug == OVERVIEW:
+        title = "マーベル作品の相関図"
+        hint = "MCUの中心線と、ガーディアンズ、スパイダーマン、TVAの合流点。作品を選ぶと、そこまでの線が光ります。"
+    else:
+        name, hint = MAPS[slug]
+        title = f"{name}の相関図"
+        hint += " 作品を選ぶと、そこまでの道筋が光ります。"
     template = Template((repo_root / "views/map_pilot/index.html").read_text(encoding="utf-8"))
-    html = template.substitute(title=f"{name}の相関図", navigation=navigation, graph=f"{stem}.json",
-                               hint=hint + " 作品を選ぶと、そこまでの道筋が光ります。")
+    html = template.substitute(title=title, navigation=navigation, graph=f"{stem}.json", hint=hint)
     (staged / page_name(slug)).write_bytes(html.encode("utf-8"))
 
 
@@ -108,7 +122,8 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False) -> None:
                  "maps": [{"page": page_name(name), "label": MAPS[name][0]} for name in names]}
                 for key, names in report["works"].items() if names
             ]
-            for slug, model in maps.items():
+            overview = project_overview(repo_root / "data/map_pilot/overview.json", maps)
+            for slug, model in {**maps, OVERVIEW: overview}.items():
                 model["search"] = search
                 model["related_maps"] = {
                     work["work_id"]: [

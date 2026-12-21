@@ -1,0 +1,24 @@
+{
+  "lanes": [
+    {"lane_id": "mcu", "label_ja": "アベンジャーズ", "work_ids": ["avengers-age-of-ultron-2015", "captain-america-civil-war-2016", "avengers-infinity-war-2018"]},
+    {"lane_id": "wakanda", "label_ja": "ワカンダ", "work_ids": ["black-panther-2018", "black-panther-wakanda-forever-2022", "ironheart-2025"]},
+    {"lane_id": "history", "label_ja": "歴史の短編", "work_ids": ["eyes-of-wakanda-2025"]}
+  ],
+  "sequels": [
+    {"fact_id": "work-relation-black-panther-2018-black-panther-wakanda-forever-2022-sequel", "explanation_ja": "ワカンダの人々の物語が続く。"}
+  ],
+  "links": [
+    {"source": "avengers-age-of-ultron-2015", "target": "captain-america-civil-war-2016", "fact_kind": "aftermath", "explanation_ja": "チームの戦いがもたらした影響を追う。"},
+    {"source": "captain-america-civil-war-2016", "target": "black-panther-2018", "fact_kind": "story_link", "explanation_ja": "『シビル・ウォー』に登場したティ・チャラが、単独作の主役になる。"},
+    {"source": "black-panther-2018", "target": "avengers-infinity-war-2018", "fact_kind": "crossover", "explanation_ja": "アベンジャーズの戦いにワカンダが加わる。"},
+    {"source": "black-panther-wakanda-forever-2022", "target": "ironheart-2025", "fact_kind": "spinoff", "explanation_ja": "ワカンダで出会うリリが主役のシリーズへ。"},
+    {"source": "black-panther-2018", "target": "eyes-of-wakanda-2025", "fact_kind": "world_lore", "explanation_ja": "ワカンダを舞台にした過去の物語。ティ・チャラの物語の続編ではありません。"}
+  ],
+  "crossovers": [],
+  "comparisons": [
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-avengers-age-of-ultron-2015-black-panther-2018-world-lore", "note_ja": "クロウとヴィブラニウムの背景。ティ・チャラ自身の参入は『シビル・ウォー』の枝から案内する。"}
+  ],
+  "watch_guidance": [
+    {"target_work_id": "ironheart-2025", "lane_id": "wakanda", "role": "optional_context", "note_ja": "リリがどこで登場したか気になるなら『ワカンダ・フォーエバー』へ。"}
+  ]
+}
