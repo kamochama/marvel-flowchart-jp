@@ -50,6 +50,20 @@ test('phone shows only the selected sequel chain', () => {
   assertSelection(root, cases.find(({ selected }) => selected === 'spider-man-3-2007'));
 });
 
+test('lit paths paint over dimmed crossings and clearing restores the initial order', () => {
+  const { root } = fixture(1080);
+  const map = mountMap(root, graph);
+  const paths = () => descendants(root).filter(node => node.getAttribute('data-edge-id'));
+  const original = paths();
+  for (const work of ['spider-man-3-2007', 'the-amazing-spider-man-2-2014']) {
+    map.select(work);
+    const lit = node => node.getAttribute('data-lit') === 'true';
+    assert.deepEqual(paths(), [...original.filter(n => !lit(n)), ...original.filter(lit)]);
+  }
+  map.select(null);
+  assert.deepEqual(paths(), original);
+});
+
 test('overview highlights the junction; selecting a different lane entry clears that emphasis', () => {
   const { root } = fixture(390);
   const map = mountMap(root, graph);
