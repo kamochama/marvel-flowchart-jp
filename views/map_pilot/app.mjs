@@ -350,20 +350,60 @@ export function mountMap(root, graph, initialWork = null) {
   const reset = element(doc, 'button', 'map-reset', '等倍');
   const percent = element(doc, 'span', 'map-percent');
   for (const button of [fit, reset]) button.setAttribute('type', 'button');
-  controls.append(fit, reset, percent, element(doc, 'span', '', '2本指で拡大・縮小'));
+  const shell = element(doc, 'div', 'map-shell');
+  shell.append(controls, frame);
+  const smaller = element(doc, 'button', 'map-zoom-out', '−');
+  const larger = element(doc, 'button', 'map-zoom-in', '＋');
+  const full = element(doc, 'button', 'map-fullscreen', '全画面');
+  smaller.setAttribute('aria-label', '縮小');
+  larger.setAttribute('aria-label', '拡大');
+  for (const button of [smaller, larger, full]) button.setAttribute('type', 'button');
+  controls.append(fit, reset, smaller, percent, larger, element(doc, 'span', 'touch-tip', '2本指で拡大・縮小'));
+  if (doc.fullscreenEnabled && shell.requestFullscreen) {
+    controls.append(full);
+    full.addEventListener('click', async () => {
+      try {
+        if (doc.fullscreenElement === shell) await doc.exitFullscreen();
+        else await shell.requestFullscreen();
+      } catch {
+        full.textContent = '全画面を利用できません';
+      }
+    });
+    doc.addEventListener('fullscreenchange', () => {
+      full.textContent = doc.fullscreenElement === shell ? '全画面を終了' : '全画面';
+      fitted = true;
+      draw();
+    });
+  }
   const coarse = doc.defaultView.matchMedia('(pointer: coarse)');
-  let zoomable = false, scale = 1, minimum = 1, fitted = false;
+  let zoomable = false, scale = 1, minimum = 1, fitted = !phoneWidth.matches;
   let width = 0, height = 0, pinch = null, ignoreClickUntil = 0;
 
   function zoom(value) {
     scale = Math.max(minimum, Math.min(3, value));
-    fitted = scale === minimum && minimum < 1;
+    fitted = scale === minimum;
+    smaller.disabled = fitted;
+    larger.disabled = scale === 3;
     board.style.setProperty('transform', 'scale(' + scale + ')');
     stage.style.setProperty('width', Math.ceil(width * scale) + 'px');
     stage.style.setProperty('height', Math.ceil(height * scale) + 'px');
     percent.textContent = Math.round(scale * 100) + '%';
-    frame.setAttribute('tabindex', width * scale > frame.clientWidth || height * scale > frame.clientHeight ? '0' : '-1');
+    const pannable = width * scale > frame.clientWidth || height * scale > frame.clientHeight;
+    frame.setAttribute('tabindex', pannable ? '0' : '-1');
+    board.setAttribute('data-pannable', String(pannable));
   }
+  function stepZoom(factor) {
+    const x = (frame.scrollLeft + frame.clientWidth / 2 - stage.offsetLeft) / scale;
+    const y = (frame.scrollTop + frame.clientHeight / 2) / scale;
+    zoom(scale * factor);
+    if (selected) buttons.get(selected).scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    else {
+      frame.scrollLeft = x * scale + stage.offsetLeft - frame.clientWidth / 2;
+      frame.scrollTop = y * scale - frame.clientHeight / 2;
+    }
+  }
+  smaller.addEventListener('click', () => stepZoom(0.8));
+  larger.addEventListener('click', () => stepZoom(1.25));
   fit.addEventListener('click', () => {
     zoom(minimum);
     frame.scrollIntoView?.({ block: 'nearest' });
@@ -428,22 +468,24 @@ export function mountMap(root, graph, initialWork = null) {
       milestones.append(jump);
     }
   }
-  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), controls, frame, legend, status, panel);
+  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
   let drag = null;
   let dragged = false;
   board.addEventListener('pointerdown', event => {
     dragged = false;
     if (event.target !== board || event.pointerType !== 'mouse' || event.button !== 0
-        || frame.scrollWidth <= frame.clientWidth) return;
-    drag = { id: event.pointerId, x: event.clientX, left: frame.scrollLeft };
+        || (frame.scrollWidth <= frame.clientWidth && frame.scrollHeight <= frame.clientHeight)) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: frame.scrollLeft, top: frame.scrollTop };
     board.setPointerCapture?.(event.pointerId);
   });
   board.addEventListener('pointermove', event => {
     if (!drag || drag.id !== event.pointerId) return;
     const delta = drag.x - event.clientX;
-    if (!dragged && Math.abs(delta) < 5) return;
+    const dy = drag.y - event.clientY || 0;
+    if (!dragged && Math.hypot(delta, dy) < 5) return;
     dragged = true;
     frame.scrollLeft = drag.left + delta;
+    frame.scrollTop = drag.top + dy;
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     board.addEventListener(type, event => {
@@ -457,6 +499,9 @@ export function mountMap(root, graph, initialWork = null) {
   function draw() {
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
+      fitted = !vertical;
+      scale = 1;
+      pinch = null;
       const tracks = vertical ? graph.lanes.length : last;
       const minimum = !vertical ? '7.5rem' : graph.lanes.length > 4 ? '4.25rem' : '0';
       board.style.setProperty('grid-template-columns',
@@ -478,21 +523,19 @@ export function mountMap(root, graph, initialWork = null) {
     zoomable = vertical || coarse.matches;
     // Measure in unscaled board coordinates so SVG paths and cards share one transform.
     board.style.setProperty('transform', '');
-    board.style.setProperty('width', zoomable && frame.clientWidth ? frame.clientWidth + 'px' : '');
-    if (!zoomable) {
-      pinch = null;
-      fitted = false;
-      scale = 1;
-      stage.style.setProperty('width', '');
-      stage.style.setProperty('height', '');
-    }
+    const viewport = frame.getBoundingClientRect();
+    const available = Math.floor(viewport.width);
+    board.style.setProperty('width', available ? available + 'px' : '');
     const outer = board.getBoundingClientRect();
-    if (zoomable && outer.width && outer.height) {
+    if (outer.width && outer.height) {
       if (width !== outer.width || height !== outer.height) pinch = null;
       width = outer.width;
       height = outer.height;
-      minimum = Math.min(1, (frame.clientWidth || width) / width,
-        Math.floor((doc.defaultView.innerHeight || height) * .75) / height);
+      const screen = doc.defaultView.innerHeight || height;
+      const top = viewport.top + (doc.fullscreenElement === shell ? 0 : doc.defaultView.scrollY || 0);
+      const room = Math.floor(vertical ? screen * .75 : Math.max(120, screen - top - 12));
+      frame.style.setProperty('max-height', vertical ? '' : room + 'px');
+      minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, room / height);
     }
     const overflow = frame.scrollWidth > frame.clientWidth;
     frame.setAttribute('tabindex', overflow ? '0' : '-1');
@@ -512,7 +555,7 @@ export function mountMap(root, graph, initialWork = null) {
       const d = edgePath(source, target, outer, vertical, fraction, obstacles);
       paths.get(edge.edge_id).setAttribute('d', d);
     }
-    if (zoomable) zoom(fitted ? minimum : scale);
+    zoom(fitted ? minimum : scale);
   }
 
   function select(id) {
@@ -565,6 +608,9 @@ export function mountMap(root, graph, initialWork = null) {
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
   observer.observe(frame);
+  for (const node of [...search, ...notes, milestones, controls, doc.querySelector?.('.page-heading')]) {
+    if (node) observer.observe(node);
+  }
   doc.defaultView.addEventListener?.('resize', draw);
   for (const button of buttons.values()) observer.observe(button);
   return { select };
