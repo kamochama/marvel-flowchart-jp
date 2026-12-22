@@ -30,8 +30,8 @@ class AtlasTests(unittest.TestCase):
                  "defenders", "street", "frank", "sony", "legacy_films", "shorts", "legacy_tv", "mutants", "future",
                  "other_mcu")
         for slug in slugs:
-            html = (self.out / ("index.html" if slug == "spider_man" else slug + ".html")).read_text("utf-8")
-            for page in ("index", *slugs[1:]):
+            html = (self.out / (slug + ".html")).read_text("utf-8")
+            for page in slugs:
                 self.assertIn(f'href="{page}.html"', html)
             self.assertIn('href="atlas.html"', html)
             self.assertIn(f'data-graph="{slug}.json"', html)
@@ -61,6 +61,13 @@ class AtlasTests(unittest.TestCase):
         self.assertIn('href="../index.html"', html)
         self.assertIn('href="sony.html"', html)
         graph = read_json(self.out / "atlas.json")
+        self.assertEqual((self.out / "index.html").read_bytes(), (self.out / "atlas.html").read_bytes())
+        for page in self.out.glob("*.html"):
+            markup = page.read_text("utf-8")
+            self.assertIn('class="map-tabs"', markup)
+            self.assertEqual(markup.count('aria-current="page"'), 1)
+            self.assertNotIn('<details class="map-menu"', markup)
+        self.assertIn('href="atlas.html" aria-current="page">全作品', html)
         self.assertEqual(len(graph["search"]), 131)
         self.assertTrue(all(row["kind"] in {"work_caution", "map_caution"} for row in graph["inventory"]))
 
@@ -74,6 +81,14 @@ class AtlasTests(unittest.TestCase):
         self.assertTrue({"the-avengers-2012", "avengers-endgame-2019", "avengers-doomsday-2026-12-18"} <= set(lanes["team"]))
         detail_graphs = [read_json(file) for file in self.out.glob("*.json")
                          if file.name not in {"atlas.json", "coverage.json"}]
+        expected = {w["work_id"] for region in detail_graphs for w in region["works"]}
+        self.assertEqual(len(expected), 131)
+        self.assertCountEqual([w["work_id"] for w in graph["works"]], expected)
+        self.assertCountEqual([w for ids in lanes.values() for w in ids], expected)
+        self.assertCountEqual([e["edge_id"] for e in graph["edges"]],
+                              {e["edge_id"] for region in detail_graphs for e in region["edges"]})
+        for edge in graph["edges"]:
+            self.assertLess(graph["stages"][edge["source_work_id"]], graph["stages"][edge["target_work_id"]])
         for edge in graph["edges"]:
             self.assertTrue(any(edge in region["edges"] for region in detail_graphs), edge)
             self.assertTrue(any(graph["related_maps"].get(edge["target_work_id"], [])))
@@ -186,7 +201,7 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual({row["id"] for row in indexed}, set(report["works"]))
         maps = {}
         for row in indexed:
-            expected = {"index.html" if name == "spider_man" else f"{name}.html"
+            expected = {f"{name}.html"
                         for name in report["works"][row["id"]]}
             if row["id"] in overview_ids:
                 expected.add("atlas.html")
@@ -196,7 +211,7 @@ class AtlasTests(unittest.TestCase):
                 page = link["page"]
                 if page not in maps:
                     self.assertTrue((self.out / page).is_file(), page)
-                    stem = "spider_man" if page == "index.html" else page[:-5]
+                    stem = page[:-5]
                     maps[page] = {w["work_id"] for w in read_json(self.out / (stem + ".json"))["works"]}
                 self.assertIn(row["id"], maps[page], (row["id"], page))
         graph = read_json(self.out / "sony.json")

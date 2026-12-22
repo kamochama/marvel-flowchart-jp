@@ -21,13 +21,13 @@ test('search opens the work on every applicable map and clears with Escape', () 
   };
   assert.deepEqual(search('のーうぇい ほーむ'), [
     'atlas.html?work=spider-man-no-way-home-2021',
-    'index.html?work=spider-man-no-way-home-2021', 'magic.html?work=spider-man-no-way-home-2021',
-    'mcu.html?work=spider-man-no-way-home-2021', 'sony.html?work=spider-man-no-way-home-2021']);
+    'magic.html?work=spider-man-no-way-home-2021', 'mcu.html?work=spider-man-no-way-home-2021',
+    'sony.html?work=spider-man-no-way-home-2021', 'spider_man.html?work=spider-man-no-way-home-2021']);
   assert.deepEqual(search('ＧＵＡＲＤＩＡＮＳ of the Galaxy Vol 2'), [
     'atlas.html?work=guardians-of-the-galaxy-vol-2-2017',
     'space.html?work=guardians-of-the-galaxy-vol-2-2017']);
   assert.deepEqual(search('???'), []);
-  assert.deepEqual(search('マダム ウェブ'), ['sony.html?work=madame-web-2024']);
+  assert.deepEqual(search('マダム ウェブ'), ['atlas.html?work=madame-web-2024', 'sony.html?work=madame-web-2024']);
   assert.deepEqual(search('該当なし'), []);
   assert.equal(search('エンドゲーム').length, 10);
   field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
@@ -42,12 +42,14 @@ test('the phone MCU rail spans all implicit rows after rotation', () => {
   const last = Math.max(...nodes.filter(n => n.getAttribute('data-work-id')).map(n => Number(n.style.get('grid-row'))));
   assert.equal(nodes.find(n => n.className === 'main-rail').style.get('grid-row'), '1 / span ' + last);
 });
-test('return to overview and reload follow selection, including clearing and detail-only works', () => {
+test('category tabs keep the selection only on maps containing that work', () => {
   const {root} = fixture(390);
   const doc = root.ownerDocument;
   const home = doc.createElement('a');
   home.setAttribute('href', 'atlas.html');
-  doc.querySelector = selector => selector === '.overview-link[href="atlas.html"]' ? home : null;
+  const mcu = doc.createElement('a');
+  mcu.setAttribute('href', 'mcu.html');
+  doc.querySelectorAll = () => [home, mcu];
   const view = doc.defaultView;
   view.location = new URL('https://example.org/map/index.html?ref=test#map');
   view.history = {state: {test: true}, replaceState(state, _, url) {
@@ -61,8 +63,10 @@ test('return to overview and reload follow selection, including clearing and det
   assert.ok(descendants(root).some(n => n.className === 'map-transfer' && n.getAttribute('href') === 'atlas.html?work=' + id));
   assert.equal(view.location.searchParams.get('work'), id);
   select('spider-man-3-2007');
-  assert.equal(home.getAttribute('href'), 'atlas.html');
+  assert.equal(home.getAttribute('href'), 'atlas.html?work=spider-man-3-2007');
+  assert.equal(mcu.getAttribute('href'), 'mcu.html');
   select(null);
+  assert.equal(home.getAttribute('href'), 'atlas.html');
   assert.equal(view.location.href, 'https://example.org/map/index.html?ref=test#map');
 });
 test('story links from the team are identified before opening details', () => {
@@ -87,6 +91,32 @@ test('overview shows the routes into Deadpool & Wolverine and links to their det
   assert.ok(logan.children.some(n => n.textContent === '時間軸未確定'));
   assert.ok(nodes.some(n => n.getAttribute('href') === 'tva.html?work=deadpool-wolverine-2024'));
 });
+test('every work opens on the atlas with an uninterrupted path to the selection', () => {
+  const graph = load('atlas');
+  const {root} = fixture(390);
+  const {select} = mountMap(root, graph);
+  const nodes = descendants(root);
+  const cards = nodes.filter(n => n.getAttribute('data-work-id'));
+  const lines = nodes.filter(n => n.getAttribute('data-edge-id'));
+  assert.equal(cards.length, 131);
+  assert.equal(lines.length, graph.edges.length);
+  for (const {id} of graph.search) {
+    select(id);
+    assert.equal(cards.find(n => n.getAttribute('aria-pressed') === 'true').getAttribute('data-work-id'), id);
+    const lit = new Set(lines.filter(n => n.getAttribute('data-lit') === 'true').map(n => n.getAttribute('data-edge-id')));
+    const reachable = new Set([id]);
+    for (const edge of [...graph.edges].sort((a,b) => graph.stages[b.target_work_id] - graph.stages[a.target_work_id])) {
+      if (!lit.has(edge.edge_id)) continue;
+      assert.ok(reachable.has(edge.target_work_id), edge.edge_id);
+      reachable.add(edge.source_work_id);
+    }
+    assert.deepEqual(new Set(cards.filter(n => n.getAttribute('data-lit') === 'true').map(n => n.getAttribute('data-work-id'))), reachable);
+    if (id === 'spider-man-3-2007') assert.ok(reachable.has('spider-man-2-2004'));
+    if (id === 'the-amazing-spider-man-2-2014') assert.ok(reachable.has('the-amazing-spider-man-2012'));
+    if (id === 'madame-web-2024') assert.equal(reachable.size, 1);
+  }
+});
+
 test('overview converges on MCU milestones from distinct branches', () => {
   const resolve = createRouteResolver(load('atlas'));
   const initial = resolve('the-avengers-2012').edgeIds;
@@ -492,7 +522,7 @@ test('switching maps carries the selected work but recomputes the route', () => 
   const { root } = fixture(390);
   const id = 'spider-man-no-way-home-2021';
   mountMap(root, load('mcu'), id);
-  const link = descendants(root).find(n => n.getAttribute('href') === 'index.html?work=' + id);
+  const link = descendants(root).find(n => n.getAttribute('href') === 'spider_man.html?work=' + id);
   assert.ok(link);
   const next = fixture(390).root;
   mountMap(next, load('spider_man'), new URL(link.getAttribute('href'), 'https://example.org/').searchParams.get('work'));
