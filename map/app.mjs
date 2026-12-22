@@ -16,6 +16,10 @@ function mapLayout(graph) {
     incoming.get(edge.target_work_id).push(edge.source_work_id);
     outgoing.get(edge.source_work_id).push(edge.target_work_id);
   }
+  if (graph.stages) {
+    const ranks = new Map(Object.entries(graph.stages));
+    return { ranks, incoming, outgoing, last: Math.max(...ranks.values()) };
+  }
   const ranks = new Map();
   const visiting = new Set();
   function rank(id) {
@@ -102,6 +106,22 @@ function edgePath(source, target, board, vertical, fraction, obstacles) {
         if (candidate.every(segment => clearsCards(segment, available))) {
           chosen = candidate;
           break;
+        }
+      }
+      // For long links blocked at both ends, use a free gutter between lanes.
+      if (chosen[0] === normal) {
+        const start = from[0] + 4, end = to[0] - 4;
+        const tracks = [...new Set(boxes.flatMap(box => [box.top - 3.5, box.bottom + 3.5]))];
+        const cost = y => Math.abs(y - from[1]) + Math.abs(y - to[1]);
+        for (const y of tracks.sort((a, b) => cost(a) - cost(b))) {
+          if (available.some(box => box.top <= y && box.bottom >= y)) continue;
+          const p = [start, y], q = [end, y];
+          const candidate = [routeCurve(from, p, start, start), routeCurve(p, q, start, end),
+            routeCurve(q, to, end, end)];
+          if (candidate.every(segment => clearsCards(segment, available))) {
+            chosen = candidate;
+            break;
+          }
         }
       }
     }
@@ -205,13 +225,23 @@ function searchPanel(doc, works) {
 export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
   const doc = root.ownerDocument;
-  const home = doc.querySelector?.('.overview-link[href="atlas.html"]');
+  const tabs = [...(doc.querySelectorAll?.('.map-tabs a') ?? [])].map(link => [link, link.getAttribute('href')]);
+  const current = doc.querySelector?.('.map-tabs [aria-current="page"]');
+  const strip = doc.querySelector?.('.map-tabs');
+  if (strip) {
+    const arrows = strip.parentElement.querySelectorAll('button');
+    arrows.forEach((button, i) => button.addEventListener('click', () => {
+      strip.scrollBy({ left: (i ? 1 : -1) * strip.clientWidth * .7 });
+    }));
+  }
+  current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   const resolve = createRouteResolver(graph);
   const works = new Map(graph.works.map(work => [work.work_id, work]));
   const lanes = new Map(graph.lanes.map(lane => [lane.lane_id, lane]));
   const relations = new Map(graph.relations.map(relation => [relation.relation_id, relation]));
   const cautions = new Map(graph.inventory.filter(row => row.kind === 'work_caution').map(row => [row.id, row.note_ja]));
   const board = element(doc, 'div', 'map-board');
+  if (graph.stages) board.setAttribute('data-atlas', 'true');
   board.setAttribute('role', 'group');
   board.setAttribute('aria-label', '系列ごとの作品と合流点');
   const lines = doc.createElementNS(SVG, 'svg');
@@ -264,7 +294,7 @@ export function mountMap(root, graph, initialWork = null) {
     const label = element(doc, 'h2', 'lane-label', lane.label_ja);
     label.setAttribute('data-lane', lane.lane_id);
     label.style.setProperty('--route', laneColors.get(lane.lane_id));
-    const start = ranks.get(lane.entry_work_id);
+    const start = graph.stages ? 1 : ranks.get(lane.entry_work_id);
     slots.push({ node: label, desktop: [start, 2 * number - 1], phone: [number, start] });
     board.append(label);
     lane.work_ids.forEach(id => {
@@ -275,7 +305,8 @@ export function mountMap(root, graph, initialWork = null) {
       button.setAttribute('data-lane', lane.lane_id);
       if (lane.lane_id === mainLane) button.setAttribute('data-main-route', 'true');
       button.style.setProperty('--route', laneColors.get(lane.lane_id));
-      const entry = lane.entry_work_id === id;
+      const isolated = !incoming.get(id).length && !outgoing.get(id).length;
+      const entry = graph.stages ? !incoming.get(id).length && !isolated : lane.entry_work_id === id;
       const junction = junctions.has(id);
       const split = outgoing.get(id).length > 1;
       const level = ranks.get(id);
@@ -285,10 +316,11 @@ export function mountMap(root, graph, initialWork = null) {
       if (wide) button.setAttribute('data-wide', 'true');
       const meta = [work.year, work.release_label, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
       button.append(element(doc, 'span', 'work-title', work.title_ja), element(doc, 'span', 'work-meta', meta));
+      if (graph.stages && isolated) button.append(element(doc, 'span', 'work-caution', '接続確認中'));
       if (cautions.has(id)) button.append(element(doc, 'span', 'work-caution', cautions.get(id)));
       slots.push({
         node: button,
-        desktop: [level, 2 * number],
+        desktop: [graph.stages ? level + 1 : level, 2 * number],
         phone: [wide ? '1 / -1' : number, level + 1],
       });
       button.addEventListener('click', () => select(selected === id ? null : id));
@@ -304,7 +336,7 @@ export function mountMap(root, graph, initialWork = null) {
       buttons.get(edge.target_work_id).append(element(doc, 'span', 'work-caution', '世界設定の背景は出典確認中'));
     } else if (['side_story', 'spinoff', 'bridge'].includes(edge.kind)) {
       buttons.get(edge.target_work_id).append(element(doc, 'span', 'work-context', kinds[edge.kind]));
-    } else if (edge.kind === 'story' && source !== laneByWork.get(edge.target_work_id)) {
+    } else if (!graph.stages && edge.kind === 'story' && source !== laneByWork.get(edge.target_work_id)) {
       buttons.get(edge.target_work_id).append(element(doc, 'span', 'work-context', lanes.get(source).label_ja + 'との接点'));
     }
   }
@@ -499,10 +531,10 @@ export function mountMap(root, graph, initialWork = null) {
   function draw() {
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
-      fitted = !vertical;
+      fitted = !vertical || (!!graph.stages && !selected);
       scale = 1;
       pinch = null;
-      const tracks = vertical ? graph.lanes.length : last;
+      const tracks = vertical ? graph.lanes.length : last + (graph.stages ? 1 : 0);
       const minimum = !vertical ? '7.5rem' : graph.lanes.length > 4 ? '4.25rem' : '0';
       board.style.setProperty('grid-template-columns',
         `repeat(${tracks}, minmax(${minimum}, 1fr))`);
@@ -512,12 +544,12 @@ export function mountMap(root, graph, initialWork = null) {
       for (const { node, desktop, phone } of slots) {
         const [column, row] = vertical ? phone : desktop;
         node.style.setProperty('grid-column', String(column));
-        node.style.setProperty('grid-row', String(row));
+        node.style.setProperty('grid-row', String(!vertical && graph.stages ? Math.ceil(row / 2) : row));
       }
       if (rail) {
         const axis = laneIndex.get(mainLane) + 1;
         rail.style.setProperty('grid-column', vertical ? String(axis) : '1 / -1');
-        rail.style.setProperty('grid-row', vertical ? `1 / span ${last + 1}` : `${2 * axis - 1} / span 2`);
+        rail.style.setProperty('grid-row', vertical ? `1 / span ${last + 1}` : String(axis));
       }
     }
     zoomable = vertical || coarse.matches;
@@ -561,8 +593,10 @@ export function mountMap(root, graph, initialWork = null) {
   function select(id) {
     const route = resolve(id);
     selected = id;
-    const onOverview = graph.related_maps?.[id]?.some(map => map.page === 'atlas.html');
-    home?.setAttribute('href', onOverview ? 'atlas.html?work=' + encodeURIComponent(id) : 'atlas.html');
+    for (const [link, page] of tabs) {
+      const carriesWork = id && (link === current || graph.related_maps?.[id]?.some(map => map.page === page));
+      link.setAttribute('href', carriesWork ? page + '?work=' + encodeURIComponent(id) : page);
+    }
     const { location, history } = doc.defaultView;
     if (location && history && /^https?:$/.test(location.protocol)) {
       const url = new URL(location.href);

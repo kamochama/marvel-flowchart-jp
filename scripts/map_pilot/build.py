@@ -84,7 +84,7 @@ OVERVIEW = "atlas"
 
 
 def page_name(slug: str) -> str:
-    return "index.html" if slug == "spider_man" else f"{slug}.html"
+    return f"{slug}.html"
 
 
 def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool, public: bool) -> None:
@@ -101,15 +101,16 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
     navigation = ""
     if atlas:
         links = []
-        for key, (label, _) in MAPS.items():
+        for key, (label, _) in {OVERVIEW: ("全作品", ""), **MAPS}.items():
             current = ' aria-current="page"' if key == slug else ""
-            links.append(f'<a href="{page_name(key)}"{current}>{label}</a>')
-        home = '' if slug == OVERVIEW else '<a class="overview-link" href="atlas.html">← 全体地図</a>'
-        navigation = (home + '<details class="map-menu"><summary>系列ごとの地図</summary>'
-                      '<nav aria-label="地図を切り替える">' + "".join(links) + "</nav></details>")
+            home = ' class="overview-link"' if key == OVERVIEW else ''
+            links.append(f'<a{home} href="{page_name(key)}"{current}>{label}</a>')
+        navigation = ('<div class="tab-strip"><button type="button" aria-label="前のカテゴリを表示">‹</button>'
+                      '<nav class="map-tabs" aria-label="系列ごとの地図">' + "".join(links) + "</nav>"
+                      '<button type="button" aria-label="次のカテゴリを表示">›</button></div>')
     if slug == OVERVIEW:
         title = "マーベル作品の相関図"
-        hint = "中央のMCUをたどると、各シリーズがどの作品で合流するか分かります。合流点を選ぶと、そこまでの道が光ります。"
+        hint = f"全{len(model['works'])}作品。作品を選ぶと、そこまでの道が光ります。線のない作品はつながりを確認中です。"
     else:
         name, hint = MAPS[slug]
         title = f"{name}の相関図"
@@ -118,7 +119,7 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
         navigation += '<a class="overview-link" href="../index.html">従来の相関図・予習プラン</a>'
     template = Template((repo_root / "views/map_pilot/index.html").read_text(encoding="utf-8"))
     html = template.substitute(title=title, navigation=navigation, graph=f"{stem}.json", hint=hint)
-    (staged / page_name(slug)).write_bytes(html.encode("utf-8"))
+    (staged / (page_name(slug) if atlas else "index.html")).write_bytes(html.encode("utf-8"))
 
 
 def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: bool = False) -> None:
@@ -155,6 +156,7 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
                     ] for work in model["works"]
                 }
                 write_map(repo_root, staged, slug, model, True, public)
+            shutil.copyfile(staged / "atlas.html", staged / "index.html")
             if not public:
                 (staged / "coverage.json").write_bytes(
                     (json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")

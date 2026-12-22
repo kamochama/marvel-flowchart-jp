@@ -7,15 +7,420 @@
     "avengers-doomsday-2026-12-18"
   ],
   "lanes": [
-    {"lane_id": "fox", "label_ja": "FOX X-MEN", "work_ids": ["the-wolverine-2013", "logan-2017"]},
-    {"lane_id": "tva", "label_ja": "ロキとデッドプール", "work_ids": ["loki-s1-2021", "loki-s2-2023", "deadpool-wolverine-2024"]},
-    {"lane_id": "thor", "label_ja": "ソー", "work_ids": ["thor-2011", "thor-the-dark-world-2013", "thor-ragnarok-2017"]},
-    {"lane_id": "wakanda", "label_ja": "ワカンダ", "work_ids": ["black-panther-2018"]},
-    {"lane_id": "team", "label_ja": "MCUの中心線", "work_ids": ["iron-man-2008", "iron-man-2-2010", "the-avengers-2012", "avengers-age-of-ultron-2015", "captain-america-civil-war-2016", "avengers-infinity-war-2018", "avengers-endgame-2019", "the-falcon-and-the-winter-soldier-2021", "thunderbolts-new-avengers-2025", "avengers-doomsday-2026-12-18", "avengers-secret-wars-2027-12-17"]},
-    {"lane_id": "guardians", "label_ja": "ガーディアンズ", "work_ids": ["guardians-of-the-galaxy-2014", "guardians-of-the-galaxy-vol-2-2017"]},
-    {"lane_id": "peter", "label_ja": "スパイダーマン", "work_ids": ["spider-man-homecoming-2017", "spider-man-far-from-home-2019", "spider-man-no-way-home-2021"]},
-    {"lane_id": "ant", "label_ja": "アントマン", "work_ids": ["ant-man-2015", "ant-man-and-the-wasp-2018"]},
-    {"lane_id": "cosmic", "label_ja": "宇宙のヒーロー", "work_ids": ["captain-marvel-2019", "the-fantastic-four-first-steps-2025"]}
+    {
+      "lane_id": "legacy",
+      "label_ja": "旧映画とテレビ",
+      "work_ids": [
+        "blade-1998-1998",
+        "blade-ii-2002",
+        "blade-trinity-2004",
+        "daredevil-2003",
+        "elektra-2005",
+        "fantastic-four-2005",
+        "fantastic-four-rise-of-the-silver-surfer-2007",
+        "cloak-dagger-20182019",
+        "runaways-20172019",
+        "inhumans-2017",
+        "agents-of-s-h-i-e-l-d-20132020"
+      ],
+      "positions": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        8,
+        9,
+        12,
+        13,
+        15,
+        16
+      ]
+    },
+    {
+      "lane_id": "animated",
+      "label_ja": "アニメ・別の世界",
+      "work_ids": [
+        "x-men-the-animated-series-19921997",
+        "x-men-97-s1-2024",
+        "x-men-97-s2-2026-07-01",
+        "what-if-s1-2021",
+        "what-if-s2-2023",
+        "what-if-s3-2024",
+        "marvel-zombies-s1-2025",
+        "spider-man-into-the-spider-verse-2018",
+        "spider-man-across-the-spider-verse-2023",
+        "spider-man-beyond-the-spider-verse-tba",
+        "your-friendly-neighborhood-spider-man-s1-2025",
+        "your-friendly-neighborhood-spider-man-s2-2026"
+      ],
+      "positions": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        16,
+        17
+      ]
+    },
+    {
+      "lane_id": "mutants",
+      "label_ja": "ミュータント",
+      "work_ids": [
+        "x-men-origins-wolverine-2009",
+        "x-men-first-class-2011",
+        "x-men-days-of-future-past-2014",
+        "x-men-apocalypse-2016",
+        "dark-phoenix-2019",
+        "the-new-mutants-2020"
+      ],
+      "positions": [
+        3,
+        6,
+        8,
+        9,
+        10,
+        12
+      ]
+    },
+    {
+      "lane_id": "fox",
+      "label_ja": "X-MEN・ローガン",
+      "work_ids": [
+        "x-men-2000",
+        "x2-x-men-united-2003",
+        "x-men-the-last-stand-2006",
+        "the-wolverine-2013",
+        "logan-2017"
+      ],
+      "positions": [
+        1,
+        2,
+        3,
+        5,
+        14
+      ]
+    },
+    {
+      "lane_id": "pool",
+      "label_ja": "デッドプール",
+      "work_ids": [
+        "deadpool-2016",
+        "deadpool-2-2018",
+        "deadpool-wolverine-2024"
+      ],
+      "positions": [
+        12,
+        13,
+        15
+      ]
+    },
+    {
+      "lane_id": "tva",
+      "label_ja": "別の物語とロキ",
+      "work_ids": [
+        "werewolf-by-night-2022",
+        "moon-knight-2022",
+        "blade-mcu-tba-tba",
+        "wonder-man-s2-tba",
+        "loki-s1-2021",
+        "loki-s2-2023"
+      ],
+      "positions": [
+        2,
+        4,
+        6,
+        9,
+        13,
+        14
+      ]
+    },
+    {
+      "lane_id": "shorts",
+      "label_ja": "短編とその後",
+      "work_ids": [
+        "the-incredible-hulk-2008",
+        "the-consultant-2011",
+        "iron-man-3-2013",
+        "item-47-2012",
+        "all-hail-the-king-2014",
+        "shang-chi-and-the-legend-of-the-ten-rings-2021",
+        "wonder-man-s1-2026",
+        "eternals-2021"
+      ],
+      "positions": [
+        1,
+        2,
+        6,
+        7,
+        9,
+        10,
+        11,
+        13
+      ]
+    },
+    {
+      "lane_id": "thor",
+      "label_ja": "ソーとアスガルド",
+      "work_ids": [
+        "a-funny-thing-happened-on-the-way-to-thor-s-hammer-2011",
+        "thor-2011",
+        "thor-the-dark-world-2013",
+        "thor-ragnarok-2017",
+        "thor-love-and-thunder-2022"
+      ],
+      "positions": [
+        3,
+        4,
+        6,
+        9,
+        12
+      ]
+    },
+    {
+      "lane_id": "steve",
+      "label_ja": "スティーブと仲間たち",
+      "work_ids": [
+        "captain-america-the-first-avenger-2011",
+        "agent-carter-one-shot-2013",
+        "marvel-s-agent-carter-series-20152016",
+        "captain-america-the-winter-soldier-2014",
+        "black-widow-2021",
+        "hawkeye-2021",
+        "echo-2024",
+        "daredevil-born-again-s1-2025",
+        "daredevil-born-again-s2-2026",
+        "daredevil-born-again-s3-tba"
+      ],
+      "positions": [
+        1,
+        2,
+        3,
+        6,
+        9,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "lane_id": "team",
+      "label_ja": "MCUの中心線",
+      "work_ids": [
+        "iron-man-2008",
+        "iron-man-2-2010",
+        "the-avengers-2012",
+        "avengers-age-of-ultron-2015",
+        "captain-america-civil-war-2016",
+        "avengers-infinity-war-2018",
+        "avengers-endgame-2019",
+        "the-falcon-and-the-winter-soldier-2021",
+        "thunderbolts-new-avengers-2025",
+        "avengers-doomsday-2026-12-18",
+        "avengers-secret-wars-2027-12-17"
+      ],
+      "positions": [
+        1,
+        2,
+        5,
+        7,
+        8,
+        10,
+        11,
+        12,
+        14,
+        16,
+        17
+      ]
+    },
+    {
+      "lane_id": "wakanda",
+      "label_ja": "ワカンダと新世代",
+      "work_ids": [
+        "black-panther-2018",
+        "black-panther-wakanda-forever-2022",
+        "ironheart-2025",
+        "eyes-of-wakanda-2025",
+        "captain-america-brave-new-world-2025",
+        "the-fantastic-four-first-steps-2025"
+      ],
+      "positions": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        15
+      ]
+    },
+    {
+      "lane_id": "ant",
+      "label_ja": "アントマンと仲間たち",
+      "work_ids": [
+        "ant-man-2015",
+        "ant-man-and-the-wasp-2018",
+        "ant-man-and-the-wasp-quantumania-2023",
+        "she-hulk-attorney-at-law-2022",
+        "the-punisher-one-last-kill-2026-05-12"
+      ],
+      "positions": [
+        7,
+        9,
+        12,
+        14,
+        17
+      ]
+    },
+    {
+      "lane_id": "guardians",
+      "label_ja": "ガーディアンズ",
+      "work_ids": [
+        "guardians-of-the-galaxy-2014",
+        "guardians-of-the-galaxy-vol-2-2017",
+        "the-guardians-of-the-galaxy-holiday-special-2022",
+        "guardians-of-the-galaxy-vol-3-2023",
+        "i-am-groot-s1-2022",
+        "i-am-groot-s2-2023"
+      ],
+      "positions": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "lane_id": "cosmic",
+      "label_ja": "マーベルズと魔術",
+      "work_ids": [
+        "captain-marvel-2019",
+        "secret-invasion-2023",
+        "ms-marvel-2022",
+        "the-marvels-2023",
+        "wandavision-2021",
+        "doctor-strange-2016",
+        "doctor-strange-in-the-multiverse-of-madness-2022",
+        "agatha-all-along-2024",
+        "visionquest-2026-10-14"
+      ],
+      "positions": [
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        14,
+        16,
+        17
+      ]
+    },
+    {
+      "lane_id": "peter",
+      "label_ja": "ピーターとマルチバース",
+      "work_ids": [
+        "spider-man-homecoming-2017",
+        "spider-man-far-from-home-2019",
+        "spider-man-no-way-home-2021",
+        "spider-man-brand-new-day-2026-07-31"
+      ],
+      "positions": [
+        9,
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "lane_id": "spider",
+      "label_ja": "歴代スパイダーマン",
+      "work_ids": [
+        "spider-man-2002",
+        "spider-man-2-2004",
+        "spider-man-3-2007",
+        "morbius-2022"
+      ],
+      "positions": [
+        9,
+        10,
+        11,
+        14
+      ]
+    },
+    {
+      "lane_id": "sony",
+      "label_ja": "ソニーとアメイジング",
+      "work_ids": [
+        "madame-web-2024",
+        "kraven-the-hunter-2024",
+        "venom-2018",
+        "venom-let-there-be-carnage-2021",
+        "venom-the-last-dance-2024",
+        "the-amazing-spider-man-2012",
+        "the-amazing-spider-man-2-2014"
+      ],
+      "positions": [
+        2,
+        4,
+        6,
+        7,
+        8,
+        11,
+        12
+      ]
+    },
+    {
+      "lane_id": "devil",
+      "label_ja": "デアデビルとパニッシャー",
+      "work_ids": [
+        "daredevil-s1-2015",
+        "daredevil-s2-2016",
+        "the-punisher-s1-2017",
+        "the-punisher-s2-2019",
+        "daredevil-s3-2018"
+      ],
+      "positions": [
+        1,
+        2,
+        4,
+        5,
+        9
+      ]
+    },
+    {
+      "lane_id": "defenders",
+      "label_ja": "ディフェンダーズ",
+      "work_ids": [
+        "jessica-jones-s1-2015",
+        "luke-cage-s1-2016",
+        "iron-fist-s1-2017",
+        "the-defenders-2017",
+        "iron-fist-s2-2018",
+        "luke-cage-s2-2018",
+        "jessica-jones-s2-2018",
+        "jessica-jones-s3-2019"
+      ],
+      "positions": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        8,
+        10,
+        11
+      ]
+    }
   ],
   "map_edges": {
     "mcu": [
