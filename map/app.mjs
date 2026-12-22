@@ -76,13 +76,15 @@ function clearsCards(curve, cards) {
   return true;
 }
 
+// The marker extends from the end of the line towards the card.
+const arrowLength = 10;
 function edgePath(source, target, board, vertical, fraction, obstacles) {
   const gap = 5;
   // Route in one coordinate system, then rotate axes for the vertical view.
   const from = vertical ? [source.bottom + gap, source.left + source.width / 2]
     : [source.right + gap, source.top + source.height / 2];
-  const to = vertical ? [target.top - gap, target.left + target.width * fraction]
-    : [target.left - gap, target.top + target.height * fraction];
+  const to = vertical ? [target.top - gap - arrowLength, target.left + target.width * fraction]
+    : [target.left - gap - arrowLength, target.top + target.height * fraction];
   const middle = (from[0] + to[0]) / 2;
   const normal = routeCurve(from, to, middle, middle);
   let chosen = [normal];
@@ -250,15 +252,15 @@ export function mountMap(root, graph, initialWork = null) {
   const defs = doc.createElementNS(SVG, 'defs');
   const arrow = doc.createElementNS(SVG, 'marker');
   arrow.setAttribute('id', 'pilot-map-arrow');
-  arrow.setAttribute('viewBox', '0 0 8 8');
-  arrow.setAttribute('refX', '8');
-  arrow.setAttribute('refY', '4');
-  arrow.setAttribute('markerWidth', '7');
-  arrow.setAttribute('markerHeight', '7');
+  arrow.setAttribute('viewBox', '0 0 11 10');
+  arrow.setAttribute('refX', '1');
+  arrow.setAttribute('refY', '5');
+  arrow.setAttribute('markerWidth', '11');
+  arrow.setAttribute('markerHeight', '10');
   arrow.setAttribute('markerUnits', 'userSpaceOnUse');
-  arrow.setAttribute('orient', 'auto');
   const tip = doc.createElementNS(SVG, 'path');
-  tip.setAttribute('d', 'M0,0 L8,4 L0,8 Z');
+  // A solid neck joins even a dashed stroke without letting it run into the point.
+  tip.setAttribute('d', 'M0,3.5 H4 V0 L11,5 L4,10 V6.5 H0 Z');
   tip.setAttribute('fill', 'context-stroke');
   arrow.append(tip);
   defs.append(arrow);
@@ -551,6 +553,7 @@ export function mountMap(root, graph, initialWork = null) {
   function draw() {
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
+      arrow.setAttribute('orient', vertical ? '90' : '0');
       fitted = !vertical || (!!graph.stages && !selected);
       scale = 1;
       pinch = null;

@@ -134,7 +134,7 @@ body {
   user-select: none;
   position: relative;
   display: grid;
-  --column-gap: clamp(1.25rem, 3vw, 2.25rem);
+  --column-gap: max(32px, 2rem);
   --inset: clamp(.8rem, 2.5vw, 1.8rem);
   min-width: calc(var(--stages) * (7.5rem + var(--column-gap)) - var(--column-gap) + 2 * var(--inset) + 2px);
   column-gap: var(--column-gap);
@@ -270,7 +270,7 @@ body {
   .map-zoom-in, .map-zoom-out { min-width: 38px; }
   .map-zoom .map-fullscreen { margin-left: auto; }
   .touch-tip { display: none; }
-  .map-board { row-gap: .35rem; --inset: 1rem; --column-gap: clamp(1.25rem, 1.6vw, 2rem); }
+  .map-board { row-gap: .35rem; --inset: 1rem; }
   .lane-label { margin-top: .15rem; }
   .map-board[data-atlas] { row-gap: 1.1rem; }
   .map-board[data-atlas] .lane-label { align-self: center; margin: 0; overflow-wrap: anywhere; }
@@ -291,7 +291,7 @@ body {
   .map-board {
     min-width: 0;
     column-gap: .45rem;
-    row-gap: 2.1rem;
+    row-gap: max(32px, 2.1rem);
     padding: .65rem;
   }
   .map-board[data-many-lanes="true"] {

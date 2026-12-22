@@ -151,6 +151,32 @@ test('a milestone selects the central work and reveals its incoming branches', (
     'assembly:black-panther-2018:avengers-infinity-war-2018' && n.getAttribute('data-lit') === 'true'));
 });
 
+test('arrowheads extend beyond the stroke and stop short of the card on both axes', () => {
+  const {root, setWidth} = fixture(1080);
+  const graph = load('atlas');
+  mountMap(root, graph, 'spider-man-no-way-home-2021');
+  const nodes = descendants(root);
+  const marker = nodes.find(n => n.tagName === 'marker');
+  const head = marker.children[0];
+  const base = Number(marker.getAttribute('refX'));
+  assert.equal(marker.getAttribute('markerUnits'), 'userSpaceOnUse');
+  assert.equal(marker.getAttribute('viewBox'), '0 0 11 10');
+  assert.equal(head.getAttribute('d'), 'M0,3.5 H4 V0 L11,5 L4,10 V6.5 H0 Z');
+  assert.ok(base + 2 < 4, 'even a round 4px line cap ends before the triangle');
+  const extent = 11 - base;
+  for (const width of [1080, 390, 1080]) {
+    setWidth(width);
+    const vertical = width === 390;
+    assert.equal(marker.getAttribute('orient'), vertical ? '90' : '0');
+    for (const edge of graph.edges) {
+      const path = nodes.find(n => n.getAttribute('data-edge-id') === edge.edge_id);
+      const card = nodes.find(n => n.getAttribute('data-work-id') === edge.target_work_id).getBoundingClientRect();
+      const [x, y] = path.getAttribute('d').split(' ').at(-1).split(',').map(Number);
+      assert.equal((vertical ? card.top - y : card.left - x) - extent, 5, edge.edge_id);
+    }
+  }
+});
+
 test('curves clear unrelated cards in tall and short simulated grid rows', () => {
   for (const slug of ['founders', 'mcu', 'spider_man', 'avengers', 'xmen', 'daredevil', 'space', 'marvels',
     'magic', 'witches', 'tva', 'what_if', 'quantum', 'atlas', 'animated_spider', 'animated_xmen', 'wakanda', 'shield',
