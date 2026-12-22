@@ -220,7 +220,56 @@ test('two fingers fit the entire phone map then zoom in without changing the rou
   assert.deepEqual(active(), before);
   setWidth(1080);
   assert.equal(touch('touchstart', 60, 120), false);
-  assert.equal(board.style.get('transform'), '');
+  assert.ok(parseFloat(stage.style.get('height')) <= 800);
+});
+
+test('desktop fits visible space, refits on resize and supports full screen and zoom', () => {
+  const {root, setWidth} = fixture(1366);
+  const doc = root.ownerDocument;
+  doc.defaultView.innerHeight = 768;
+  const events = new EventTarget();
+  doc.addEventListener = events.addEventListener.bind(events);
+  doc.fullscreenEnabled = true;
+  const make = doc.createElement.bind(doc);
+  doc.createElement = tag => {
+    const node = make(tag);
+    node.requestFullscreen = () => {
+      doc.fullscreenElement = node;
+      events.dispatchEvent(new Event('fullscreenchange'));
+    };
+    const rect = node.getBoundingClientRect.bind(node);
+    node.getBoundingClientRect = () => {
+      if (node.className === 'map-board') return {left:0,top:0,width:1800,height:1200};
+      if (node.className === 'map-frame') return {...rect(),top:doc.fullscreenElement ? 50 : 180};
+      return rect();
+    };
+    return node;
+  };
+  doc.exitFullscreen = () => {
+    doc.fullscreenElement = null;
+    events.dispatchEvent(new Event('fullscreenchange'));
+  };
+  mountMap(root, load('atlas'), 'thor-2011');
+  const find = cls => descendants(root).find(n => n.className === cls);
+  const height = () => parseFloat(find('map-stage').style.get('height'));
+  const click = cls => find(cls).dispatchEvent(new Event('click'));
+  assert.ok(height() > 500 && height() <= 588);
+  click('map-fullscreen');
+  assert.ok(height() > 650 && height() <= 718);
+  click('map-zoom-in');
+  assert.ok(height() > 718);
+  click('map-zoom-out');
+  assert.ok(height() <= 718);
+  click('map-fullscreen');
+  assert.ok(height() <= 588);
+  doc.defaultView.innerHeight = 1080;
+  setWidth(1920);
+  assert.ok(height() > 800 && height() <= 900);
+  click('map-reset');
+  assert.equal(height(), 1200);
+  click('map-fit');
+  assert.ok(height() <= 900);
+  assert.equal(descendants(root).find(n => n.getAttribute('aria-pressed') === 'true').getAttribute('data-work-id'), 'thor-2011');
 });
 
 test('mouse drag pans the wide MCU board without clearing the selection', () => {
@@ -231,13 +280,17 @@ test('mouse drag pans the wide MCU board without clearing the selection', () => 
   frame.scrollLeft = 0;
   frame.scrollWidth = 1400;
   frame.clientWidth = 900;
-  const send = (type, x) => board.dispatchEvent(Object.assign(new Event(type),
-    { pointerType: 'mouse', clientX: x, pointerId: 11, button: 0 }));
-  send('pointerdown', 300);
-  send('pointermove', 180);
+  frame.scrollTop = 0;
+  frame.scrollHeight = 1300;
+  frame.clientHeight = 650;
+  const send = (type, x, y = 0) => board.dispatchEvent(Object.assign(new Event(type),
+    { pointerType: 'mouse', clientX: x, clientY: y, pointerId: 11, button: 0 }));
+  send('pointerdown', 300, 200);
+  send('pointermove', 180, 125);
   send('pointerup', 180);
   send('click', 180);
   assert.equal(frame.scrollLeft, 120);
+  assert.equal(frame.scrollTop, 75);
   const selected = () => descendants(root).filter(n => n.getAttribute('aria-pressed') === 'true');
   assert.equal(selected().length, 1);
   send('pointerdown', 180);
