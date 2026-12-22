@@ -342,7 +342,72 @@ export function mountMap(root, graph, initialWork = null) {
   const frame = element(doc, 'div', 'map-frame');
   frame.setAttribute('role', 'group');
   frame.setAttribute('aria-label', '作品の相関図');
-  frame.append(board);
+  const stage = element(doc, 'div', 'map-stage');
+  stage.append(board);
+  frame.append(stage);
+  const controls = element(doc, 'div', 'map-zoom');
+  const fit = element(doc, 'button', 'map-fit', '全体を見る');
+  const reset = element(doc, 'button', 'map-reset', '等倍');
+  const percent = element(doc, 'span', 'map-percent');
+  for (const button of [fit, reset]) button.setAttribute('type', 'button');
+  controls.append(fit, reset, percent, element(doc, 'span', '', '2本指で拡大・縮小'));
+  const coarse = doc.defaultView.matchMedia('(pointer: coarse)');
+  let zoomable = false, scale = 1, minimum = 1, fitted = false;
+  let width = 0, height = 0, pinch = null, ignoreClickUntil = 0;
+
+  function zoom(value) {
+    scale = Math.max(minimum, Math.min(3, value));
+    fitted = scale === minimum && minimum < 1;
+    board.style.setProperty('transform', 'scale(' + scale + ')');
+    stage.style.setProperty('width', Math.ceil(width * scale) + 'px');
+    stage.style.setProperty('height', Math.ceil(height * scale) + 'px');
+    percent.textContent = Math.round(scale * 100) + '%';
+    frame.setAttribute('tabindex', width * scale > frame.clientWidth || height * scale > frame.clientHeight ? '0' : '-1');
+  }
+  fit.addEventListener('click', () => {
+    zoom(minimum);
+    frame.scrollIntoView?.({ block: 'nearest' });
+  });
+  reset.addEventListener('click', () => {
+    zoom(1);
+    const target = selected || lanes.get(mainLane)?.entry_work_id || graph.works[0].work_id;
+    buttons.get(target).scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  });
+
+  function gesture(event) {
+    if (event.touches.length === 1 && event.type === 'touchstart') ignoreClickUntil = 0;
+    if (!zoomable || event.touches.length !== 2 || event.type === 'touchcancel') {
+      if (pinch && event.type === 'touchend') {
+        ignoreClickUntil = Date.now() + 500;
+        if (fitted) frame.scrollIntoView?.({ block: 'nearest' });
+      }
+      pinch = null;
+      return;
+    }
+    if (event.cancelable) event.preventDefault();
+    ignoreClickUntil = Date.now() + 500;
+    const [a, b] = event.touches;
+    const distance = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+    const x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
+    if (!pinch) {
+      const rect = board.getBoundingClientRect();
+      pinch = { distance, scale, x: (x - rect.left) / scale, y: (y - rect.top) / scale };
+      return;
+    }
+    zoom(pinch.scale * distance / pinch.distance);
+    const rect = board.getBoundingClientRect();
+    frame.scrollLeft += rect.left + pinch.x * scale - x;
+    frame.scrollTop += rect.top + pinch.y * scale - y;
+  }
+  for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+    frame.addEventListener(name, gesture, { passive: false });
+  }
+  frame.addEventListener('click', event => {
+    if (event.detail && Date.now() < ignoreClickUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
   const notes = graph.inventory.filter(row => row.kind === 'map_caution').map(row => {
     const note = element(doc, 'p', 'map-caution', row.note_ja);
     note.setAttribute('data-fact-id', row.id);
@@ -363,7 +428,7 @@ export function mountMap(root, graph, initialWork = null) {
       milestones.append(jump);
     }
   }
-  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), frame, legend, status, panel);
+  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), controls, frame, legend, status, panel);
   let drag = null;
   let dragged = false;
   board.addEventListener('pointerdown', event => {
@@ -410,7 +475,25 @@ export function mountMap(root, graph, initialWork = null) {
         rail.style.setProperty('grid-row', vertical ? `1 / span ${last + 1}` : `${2 * axis - 1} / span 2`);
       }
     }
+    zoomable = vertical || coarse.matches;
+    // Measure in unscaled board coordinates so SVG paths and cards share one transform.
+    board.style.setProperty('transform', '');
+    board.style.setProperty('width', zoomable && frame.clientWidth ? frame.clientWidth + 'px' : '');
+    if (!zoomable) {
+      pinch = null;
+      fitted = false;
+      scale = 1;
+      stage.style.setProperty('width', '');
+      stage.style.setProperty('height', '');
+    }
     const outer = board.getBoundingClientRect();
+    if (zoomable && outer.width && outer.height) {
+      if (width !== outer.width || height !== outer.height) pinch = null;
+      width = outer.width;
+      height = outer.height;
+      minimum = Math.min(1, (frame.clientWidth || width) / width,
+        Math.floor((doc.defaultView.innerHeight || height) * .75) / height);
+    }
     const overflow = frame.scrollWidth > frame.clientWidth;
     frame.setAttribute('tabindex', overflow ? '0' : '-1');
     board.setAttribute('data-pannable', String(overflow));
@@ -429,6 +512,7 @@ export function mountMap(root, graph, initialWork = null) {
       const d = edgePath(source, target, outer, vertical, fraction, obstacles);
       paths.get(edge.edge_id).setAttribute('d', d);
     }
+    if (zoomable) zoom(fitted ? minimum : scale);
   }
 
   function select(id) {
@@ -481,6 +565,7 @@ export function mountMap(root, graph, initialWork = null) {
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
   observer.observe(frame);
+  doc.defaultView.addEventListener?.('resize', draw);
   for (const button of buttons.values()) observer.observe(button);
   return { select };
 }

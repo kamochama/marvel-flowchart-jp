@@ -167,6 +167,62 @@ test('curves clear unrelated cards in tall and short simulated grid rows', () =>
     }
   }
 });
+test('two fingers fit the entire phone map then zoom in without changing the route', () => {
+  const {root, setWidth} = fixture(390);
+  root.ownerDocument.defaultView.innerHeight = 800;
+  mountMap(root, load('atlas'), 'avengers-endgame-2019');
+  const find = cls => descendants(root).find(n => n.className === cls);
+  const board = find('map-board'), frame = find('map-frame');
+  const active = () => descendants(root).filter(n => n.getAttribute('data-lit') === 'true');
+  const before = active();
+  board.getBoundingClientRect = () => ({left:0, top:0, width:720, height:2400});
+  Object.assign(frame, {clientWidth:360, scrollLeft:0, scrollTop:0});
+  setWidth(390);
+  const touch = (name, ...xs) => {
+    const event = Object.assign(new Event(name, {cancelable:true}), {
+      touches: xs.map(clientX => ({clientX, clientY:150})),
+    });
+    frame.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(touch('touchstart', 80), false);
+  assert.equal(touch('touchmove', 100), false);
+  assert.equal(touch('touchstart', 50, 350), true);
+  assert.equal(touch('touchmove', 190, 210), true);
+  const stage = find('map-stage');
+  assert.ok(parseFloat(stage.style.get('height')) <= 600);
+  assert.ok(parseFloat(stage.style.get('width')) <= 360);
+  touch('touchend');
+  const click = detail => {
+    const event = Object.assign(new Event('click', {cancelable:true}), {detail});
+    frame.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(click(1), true);
+  assert.equal(click(0), false);
+  touch('touchstart', 80);
+  assert.equal(click(1), false);
+  touch('touchend');
+  root.ownerDocument.defaultView.innerHeight = 600;
+  setWidth(360);
+  assert.ok(parseFloat(stage.style.get('height')) <= 450);
+  root.ownerDocument.defaultView.innerHeight = 800;
+  setWidth(390);
+  touch('touchstart', 190, 210);
+  touch('touchmove', 50, 350);
+  assert.equal(board.style.get('transform'), 'scale(3)');
+  touch('touchcancel');
+  assert.equal(touch('touchmove', 80), false);
+  find('map-fit').dispatchEvent(new Event('click'));
+  assert.ok(parseFloat(stage.style.get('height')) <= 600);
+  find('map-reset').dispatchEvent(new Event('click'));
+  assert.equal(board.style.get('transform'), 'scale(1)');
+  assert.deepEqual(active(), before);
+  setWidth(1080);
+  assert.equal(touch('touchstart', 60, 120), false);
+  assert.equal(board.style.get('transform'), '');
+});
+
 test('mouse drag pans the wide MCU board without clearing the selection', () => {
   const { root } = fixture(900);
   mountMap(root, load('mcu'), 'thor-2011');

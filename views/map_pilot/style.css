@@ -59,6 +59,22 @@ body {
 .search-hit:hover, .search-hit:focus-visible { background: var(--tile); }
 .search-hit span { margin-left: auto; font-size: .8rem; color: var(--mcu); }
 .map-frame { overflow-x: auto; }
+.map-zoom { display: none; }
+@media (max-width: 680px), (pointer: coarse) {
+  .map-zoom {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    margin-bottom: .6rem; font-size: .78rem; color: var(--muted);
+  }
+  .map-zoom button {
+    min-height: 44px; padding: .45rem .7rem; font: inherit; color: var(--ink);
+    border: 1px solid var(--rule); border-radius: .6rem; background: var(--tile);
+  }
+  .map-zoom .map-fit { color: var(--mcu); border-color: var(--mcu); }
+  .map-percent { min-width: 3.2em; font-variant-numeric: tabular-nums; }
+  .map-frame { max-height: 75vh; max-height: 75dvh; overflow: auto; touch-action: pan-x pan-y; }
+  .map-stage { overflow: clip; margin-inline: auto; }
+  .map-board { transform-origin: top left; }
+}
 .map-frame:focus-visible { outline: 2px solid var(--mcu); outline-offset: 3px; }
 .map-transfer {
   display: inline-flex;
