@@ -391,6 +391,7 @@ export function mountMap(root, graph, initialWork = null) {
   larger.setAttribute('aria-label', '拡大');
   for (const button of [smaller, larger, full]) button.setAttribute('type', 'button');
   controls.append(fit, reset, smaller, percent, larger, element(doc, 'span', 'touch-tip', '2本指で拡大・縮小'));
+  controls.append(element(doc, 'span', 'wheel-tip', 'ホイールで拡大・縮小　ドラッグで移動'));
   if (doc.fullscreenEnabled && shell.requestFullscreen) {
     controls.append(full);
     full.addEventListener('click', async () => {
@@ -446,6 +447,29 @@ export function mountMap(root, graph, initialWork = null) {
     buttons.get(target).scrollIntoView?.({ block: 'nearest', inline: 'center' });
   });
 
+  function boardPoint(x, y) {
+    const rect = board.getBoundingClientRect();
+    return { x: (x - rect.left) / scale, y: (y - rect.top) / scale };
+  }
+  function zoomAt(value, anchor, x, y) {
+    zoom(value);
+    const rect = board.getBoundingClientRect();
+    frame.scrollLeft += rect.left + anchor.x * scale - x;
+    frame.scrollTop += rect.top + anchor.y * scale - y;
+  }
+  frame.addEventListener('wheel', event => {
+    if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || pinch) return;
+    const { deltaMode, deltaY, deltaX, clientX, clientY } = event;
+    if (!deltaY || Math.abs(deltaX) > Math.abs(deltaY)) return;
+    if (deltaY > 0 ? fitted : scale === 3) return;
+    event.preventDefault();
+    // One typical wheel tick is three lines or about 100 CSS pixels.
+    const unit = deltaMode === 1 ? 1 / 3 : deltaMode === 2 ? 1 : 1 / 100;
+    const ticks = Math.max(-1, Math.min(1, deltaY * unit));
+    zoomAt(scale * 1.2 ** -ticks, boardPoint(clientX, clientY), clientX, clientY);
+  }, { passive: false });
+
   function gesture(event) {
     if (event.touches.length === 1 && event.type === 'touchstart') ignoreClickUntil = 0;
     if (!zoomable || event.touches.length !== 2 || event.type === 'touchcancel') {
@@ -462,14 +486,10 @@ export function mountMap(root, graph, initialWork = null) {
     const distance = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
     const x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
     if (!pinch) {
-      const rect = board.getBoundingClientRect();
-      pinch = { distance, scale, x: (x - rect.left) / scale, y: (y - rect.top) / scale };
+      pinch = { distance, scale, ...boardPoint(x, y) };
       return;
     }
-    zoom(pinch.scale * distance / pinch.distance);
-    const rect = board.getBoundingClientRect();
-    frame.scrollLeft += rect.left + pinch.x * scale - x;
-    frame.scrollTop += rect.top + pinch.y * scale - y;
+    zoomAt(pinch.scale * distance / pinch.distance, pinch, x, y);
   }
   for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
     frame.addEventListener(name, gesture, { passive: false });
@@ -619,7 +639,14 @@ export function mountMap(root, graph, initialWork = null) {
       const emphasis = litWorks.has(key) ? 'route' : id === null && junctions.has(key) ? 'junction' : 'none';
       node.setAttribute('data-emphasis', emphasis);
     }
-    for (const [key, path] of paths) path.setAttribute('data-lit', String(litEdges.has(key)));
+    const dim = [], lit = [];
+    for (const [key, path] of paths) {
+      const active = litEdges.has(key);
+      path.setAttribute('data-lit', String(active));
+      (active ? lit : dim).push(path);
+    }
+    // SVG paints later paths on top. Preserve the original order within each group.
+    lines.replaceChildren(defs, ...dim, ...lit);
     if (id === null) {
       status.textContent = '全系列を表示';
       panel.replaceChildren();

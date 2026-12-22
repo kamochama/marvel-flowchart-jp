@@ -302,6 +302,43 @@ test('desktop fits visible space, refits on resize and supports full screen and 
   assert.equal(descendants(root).find(n => n.getAttribute('aria-pressed') === 'true').getAttribute('data-work-id'), 'thor-2011');
 });
 
+test('wheel zoom anchors the pointer, preserves selection and leaves browser shortcuts alone', () => {
+  const {root} = fixture(1200);
+  root.ownerDocument.defaultView.innerHeight = 900;
+  mountMap(root, load('atlas'), 'thor-2011');
+  const find = cls => descendants(root).find(n => n.className === cls);
+  const board = find('map-board'), frame = find('map-frame');
+  Object.assign(frame, {scrollLeft: 120, scrollTop: 70, clientWidth: 900, clientHeight: 400});
+  board.getBoundingClientRect = () => ({left: 35 - frame.scrollLeft, top: 100 - frame.scrollTop});
+  const scale = () => Number(board.style.get('transform').slice(6, -1));
+  const point = () => [(400 - board.getBoundingClientRect().left) / scale(),
+    (280 - board.getBoundingClientRect().top) / scale()];
+  const wheel = (deltaY, options = {}) => {
+    const event = Object.assign(new Event('wheel', {cancelable: true}),
+      {clientX:400, clientY:280, deltaX:0, deltaY, deltaMode:0, ...options});
+    frame.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const anchor = point();
+  assert.equal(wheel(100), false);
+  assert.equal(wheel(-100), true);
+  assert.ok(scale() > 1);
+  point().forEach((v,i) => assert.ok(Math.abs(v - anchor[i]) < 0.01));
+  const enlarged = scale();
+  for (const opts of [{ctrlKey:true}, {metaKey:true}, {shiftKey:true}, {deltaX:250}]) {
+    assert.equal(wheel(-100, opts), false);
+  }
+  assert.equal(scale(), enlarged);
+  assert.equal(wheel(3, {deltaMode:1}), true);
+  assert.ok(scale() < enlarged);
+  for (let i=0; i<15; i++) wheel(-1, {deltaMode:2});
+  assert.equal(scale(), 3);
+  assert.equal(wheel(-100), false);
+  for (let i=0; i<15; i++) wheel(100);
+  assert.equal(scale(), 1);
+  assert.equal(descendants(root).find(n => n.getAttribute('aria-pressed') === 'true').getAttribute('data-work-id'), 'thor-2011');
+});
+
 test('mouse drag pans the wide MCU board without clearing the selection', () => {
   const { root } = fixture(900);
   mountMap(root, load('mcu'), 'thor-2011');
