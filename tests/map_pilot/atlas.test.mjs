@@ -7,6 +7,46 @@ import { mountMap } from '../../views/map_pilot/app.mjs';
 import { createRouteResolver } from '../../views/map_pilot/route.mjs';
 
 const load = slug => JSON.parse(readFileSync(join(process.env.ATLAS_DIR, slug + '.json'), 'utf8'));
+test('a tap exposes direct neighbours and a complete plan without a context menu', () => {
+  const {root} = fixture(390);
+  const graph = load('spider_man');
+  const find = cls => descendants(root).find(n => n.className === cls);
+  const click = node => node.dispatchEvent(new Event('click'));
+  const card = id => descendants(root).find(n => n.getAttribute('data-work-id') === id);
+  const {select} = mountMap(root, graph);
+  click(card('spider-man-2-2004'));
+  assert.equal(find('step-title').textContent, 'スパイダーマン2');
+  click(find('step-before'));
+  assert.equal(find('step-link').getAttribute('data-step-id'), 'spider-man-2002');
+  click(find('step-link'));
+  assert.equal(card('spider-man-2002').getAttribute('aria-pressed'), 'true');
+  click(find('step-after'));
+  assert.equal(find('step-link').getAttribute('data-step-id'), 'spider-man-2-2004');
+  click(find('step-link'));
+  click(find('step-plan'));
+  assert.match(find('watch-next').textContent, /スパイダーマン$/);
+  const first = find('watch-check');
+  let focused = false;
+  const firstRow = find('watch-row');
+  firstRow.querySelector = () => ({focus: () => {focused = true;}});
+  click(find('watch-next'));
+  assert.ok(focused);
+  first.checked = true;
+  first.dispatchEvent(new Event('change'));
+  assert.match(find('watch-next').textContent, /予習完了/);
+  assert.equal(find('watch-meter').value, 1);
+  first.checked = false;
+  first.dispatchEvent(new Event('change'));
+  assert.equal(find('watch-meter').value, 0);
+  click(find('watch-close'));
+  select('spider-man-far-from-home-2019');
+  click(find('step-before'));
+  assert.ok(descendants(root).some(n => n.getAttribute('href') === 'atlas.html?work=avengers-endgame-2019'));
+  click(find('watch-close'));
+  select(null);
+  assert.equal(find('step-bar').hidden, true);
+});
+
 test('watch plans cover all ancestors once across categories, including direct-only bridges', () => {
   const atlas = load('atlas');
   const {root} = fixture(1080);
@@ -74,6 +114,7 @@ test('long press cancels on motion or pinch, saves goals and shares watched chec
   assert.equal(restored.getAttribute('data-wanted'),'true');
   next.find('watch-list').dispatchEvent(new Event('click'));
   assert.equal(next.find('watch-goal').textContent, 'スパイダーマン：ノー・ウェイ・ホーム');
+  assert.match(next.find('goal-progress').textContent, /1 \/ 29/);
   next.find('watch-remove').dispatchEvent(new Event('click'));
   assert.ok(!next.find('watch-goal'));
   assert.ok(JSON.parse(saved.get('marvelJapanWatchedIds.v1')).includes(id));

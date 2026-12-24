@@ -10,7 +10,7 @@ function planFor(works, target) {
     a.stage - b.stage || (a.year ?? Infinity) - (b.year ?? Infinity) || a.id.localeCompare(b.id));
 }
 
-export function mountWatch({doc, shell, controls, frame, buttons, catalogue, element}) {
+export function mountWatch({doc, shell, controls, frame, buttons, catalogue, element, steps, select}) {
   const view = doc.defaultView;
   const works = new Map(catalogue.map(work => [work.id, work]));
   const node = (tag, cls, text) => element(doc, tag, cls, text);
@@ -34,6 +34,57 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   shell.append(dialog);
   const list = action('watch-list', '', showList);
   controls.append(list);
+  let current = null;
+  const title = node('strong', 'step-title');
+  const back = action('step-before', '', () => neighbours(false));
+  const forward = action('step-after', '', () => neighbours(true));
+  const planButton = action('step-plan', '予習リスト', () => showPlan(current));
+  const more = action('step-more', '見たい・視聴済み', () => showMenu(current));
+  more.setAttribute('aria-label', '見たい・視聴済みの設定');
+  const clear = action('step-clear', '×', () => select(null));
+  clear.setAttribute('aria-label', '選択を解除');
+  steps.append(title, back, forward, planButton, more, clear);
+  const after = new Map(catalogue.map(work => [work.id, []]));
+  for (const work of catalogue) {
+    for (const parent of work.before) after.get(parent).push(work.id);
+  }
+  function setWork(id) {
+    current = id;
+    steps.hidden = !id;
+    if (!id) return;
+    const work = works.get(id);
+    title.textContent = work.title;
+    title.setAttribute('title', work.title);
+    back.textContent = '← 前の作品 ' + work.before.length;
+    back.disabled = !work.before.length;
+    forward.textContent = '次の作品 ' + after.get(id).length + ' →';
+    forward.disabled = !after.get(id).length;
+  }
+  function neighbours(next) {
+    const work = works.get(current);
+    const ids = next ? after.get(current) : work.before;
+    const links = ids.map(id => {
+      const target = works.get(id);
+      const label = (watched.has(id) ? '✓ ' : '') + target.title;
+      let link;
+      if (buttons.has(id)) {
+        link = action('step-link', label, () => {
+          dialog.close();
+          select(id);
+          const card = buttons.get(id);
+          card.focus?.({preventScroll:true});
+          card.scrollIntoView?.({block:'nearest', inline:'center'});
+        });
+      } else {
+        link = node('a', 'step-link', label + '　全作品地図で見る ↗');
+        link.setAttribute('href', 'atlas.html?work=' + encodeURIComponent(id));
+      }
+      link.setAttribute('data-step-id', id);
+      return link;
+    });
+    show(next ? 'この作品からつながる作品' : 'この作品につながる作品',
+      node('h3', '', work.title), node('p', 'watch-hint', '全作品地図で矢印1本の距離にある作品です。'), ...links);
+  }
   function show(title, ...items) {
     heading.textContent = title;
     content.replaceChildren(...items);
@@ -131,7 +182,12 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
         showList();
       });
       remove.setAttribute('aria-label', works.get(id).title + 'を見たいから外す');
-      row.append(action('watch-goal', works.get(id).title, () => showPlan(id)), remove);
+      const goal = action('watch-goal', works.get(id).title, () => showPlan(id));
+      const plan = planFor(works, id).slice(0, -1);
+      const done = plan.filter(work => watched.has(work.id)).length;
+      const label = plan.length ? '予習 ' + done + ' / ' + plan.length + ' 作品' : '前の作品なし';
+      goal.append(node('span', 'goal-progress', label + (watched.has(id) ? '　✓ 本編視聴済み' : '')));
+      row.append(goal, remove);
       return row;
     });
     show('見たい作品', node('p', 'watch-hint', items.length
@@ -143,12 +199,26 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     const goal = plan.pop();
     const counter = node('p', 'watch-progress');
     counter.setAttribute('aria-live', 'polite');
+    const meter = node('progress', 'watch-meter');
+    meter.setAttribute('aria-label', '予習の進み具合');
+    meter.max = plan.length || 1;
+    meter.hidden = !plan.length;
+    const next = action('watch-next', '', () => {
+      const index = plan.findIndex(w => !watched.has(w.id));
+      const row = index < 0 ? last : rows[index];
+      row.scrollIntoView?.({block:'center'});
+      row.querySelector?.('input')?.focus({preventScroll:true});
+    });
     function count() {
+      const first = plan.find(w => !watched.has(w.id));
+      meter.value = plan.filter(w => watched.has(w.id)).length;
       counter.textContent = plan.length
-        ? '予習 ' + plan.filter(w => watched.has(w.id)).length + ' / ' + plan.length + ' 作品を視聴済み'
+        ? '予習 ' + meter.value + ' / ' + plan.length + ' 作品を視聴済み'
         : '全作品地図で、この作品に入る矢印はありません。';
+      next.textContent = first ? '次の未視聴　' + first.title
+        : (plan.length ? '予習完了　' : 'ゴール　') + goal.title;
+      for (const row of rows) row.setAttribute('data-next', String(row.getAttribute('data-plan-id') === first?.id));
     }
-    count();
     const rows = plan.map((work, i) => {
       const year = work.year ? '（' + work.year + '）' : '';
       const row = checkRow(work, (i + 1) + '. ' + work.title + year, count);
@@ -158,7 +228,8 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     const last = checkRow(goal, 'ゴール　' + goal.title);
     last.setAttribute('data-plan-id', id);
     last.setAttribute('data-goal', 'true');
-    show('予習リスト', node('h3', '', goal.title), saveButton(id), counter,
+    count();
+    show('予習リスト', node('h3', '', goal.title), saveButton(id), counter, meter, next,
       node('p', 'watch-hint', '全作品地図の矢印をすべてさかのぼり、前の作品から順に並べています。出典確認中の接続や寄り道も含みます。'),
       ...rows, last, action('watch-back', '見たい作品の一覧へ', showList));
   }
@@ -200,4 +271,5 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     }, {passive:false});
     card.addEventListener('touchcancel', cancel, {passive:true});
   }
+  return {setWork};
 }
