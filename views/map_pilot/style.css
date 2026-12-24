@@ -75,7 +75,7 @@ body:has(.phone-drawer[open]) { overflow: hidden; }
 }
 .tab-strip { display: flex; align-items: center; gap: .4rem; width: 100%; min-width: 0; order: 1; border-bottom: 1px solid var(--rule); margin-bottom: .5rem; }
 .tab-strip button {
-  flex: none; width: 2.25rem; height: 40px; background: transparent; color: var(--muted);
+  flex: none; width: 44px; height: 44px; background: transparent; color: var(--muted);
   border: 1px solid var(--rule); border-radius: .5rem; font-size: 1.4rem; cursor: pointer;
 }
 .page-heading .map-tabs {
