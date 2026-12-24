@@ -79,7 +79,7 @@ function clearsCards(curve, cards) {
 
 // The marker extends from the end of the line towards the card.
 const arrowLength = 10;
-function edgePath(source, target, board, vertical, fraction, obstacles) {
+function edgePath(source, target, board, vertical, fraction, obstacles, usedTracks) {
   const gap = 5;
   // Route in one coordinate system, then rotate axes for the vertical view.
   const from = vertical ? [source.bottom + gap, source.left + source.width / 2]
@@ -114,8 +114,9 @@ function edgePath(source, target, board, vertical, fraction, obstacles) {
       // For long links blocked at both ends, use a free gutter between lanes.
       if (chosen[0] === normal) {
         const start = from[0] + 4, end = to[0] - 4;
-        const tracks = [...new Set(boxes.flatMap(box => [box.top - 3.5, box.bottom + 3.5]))];
-        const cost = y => Math.abs(y - from[1]) + Math.abs(y - to[1]);
+        const tracks = [...new Set(boxes.flatMap(box => [box.top - 6, box.bottom + 6, box.top - 3.5, box.bottom + 3.5]))];
+        const cost = y => Math.abs(y - from[1]) + Math.abs(y - to[1])
+          + (usedTracks.some(t => Math.abs(t.y - y) < 6 && t.end > start && t.start < end) ? 80 : 0);
         for (const y of tracks.sort((a, b) => cost(a) - cost(b))) {
           if (available.some(box => box.top <= y && box.bottom >= y)) continue;
           const p = [start, y], q = [end, y];
@@ -123,6 +124,7 @@ function edgePath(source, target, board, vertical, fraction, obstacles) {
             routeCurve(q, to, end, end)];
           if (candidate.every(segment => clearsCards(segment, available))) {
             chosen = candidate;
+            usedTracks.push({start, end, y});
             break;
           }
         }
@@ -186,13 +188,33 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
   panel.replaceChildren(...contents);
 }
 
-function searchPanel(doc, works) {
+function searchPanel(doc, works, header) {
   const panel = element(doc, 'section', 'work-search');
   panel.setAttribute('role', 'search');
   const input = element(doc, 'input');
   input.setAttribute('type', 'search');
   input.setAttribute('aria-label', 'すべての地図から作品を検索');
-  input.setAttribute('placeholder', '作品名を検索（日本語・英語）');
+  input.setAttribute('placeholder', '作品を検索');
+  const toggle = element(doc, 'button', 'search-toggle');
+  toggle.setAttribute('type', 'button');
+  toggle.setAttribute('aria-label', '作品検索');
+  toggle.setAttribute('aria-controls', 'work-search');
+  panel.setAttribute('id', 'work-search');
+  function expand(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    panel.setAttribute('data-open', String(open));
+  }
+  expand(false);
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    expand(open);
+    if (open) input.focus?.();
+  });
+  header?.append(toggle);
+  doc.addEventListener?.('pointerdown', event => {
+    if (!panel.contains(event.target) && !toggle.contains(event.target)) expand(false);
+  });
+  input.addEventListener('focus', () => expand(true));
   const results = element(doc, 'div', 'search-results');
   const status = element(doc, 'p', 'search-status');
   status.setAttribute('aria-live', 'polite');
@@ -215,12 +237,16 @@ function searchPanel(doc, works) {
     })));
   }
   input.addEventListener('input', update);
-  input.addEventListener('keydown', event => {
+  input.addEventListener('keydown', closeSearch);
+  results.addEventListener('keydown', closeSearch);
+  function closeSearch(event) {
     if (event.key === 'Escape' && !event.isComposing) {
       input.value = '';
       update();
+      expand(false);
+      if (toggle.offsetWidth) toggle.focus();
     }
-  });
+  }
   panel.append(input, status, results);
   return panel;
 }
@@ -263,6 +289,7 @@ function phoneMenu(doc, shell, watch, fit, reset, milestones) {
     }
   }
   drawer.append(element(doc, 'h3', '', '使い方'),
+    element(doc, 'p', '', 'PCではホイールで拡大・縮小、ドラッグで移動。右クリックで作品メニューを開けます。'),
     element(doc, 'p', '', '作品をタップすると、そこまでの道が光ります。もう一度タップすると選択を解除できます。'),
     element(doc, 'p', '', '長押しで「見たい」に追加したり、視聴済みにチェックを付けたりできます。2本指で地図を拡大・縮小できます。'));
   const legacy = doc.querySelector('.page-heading > .overview-link');
@@ -350,6 +377,7 @@ export function mountMap(root, graph, initialWork = null) {
     board.append(rail);
   }
 
+  const approachByColumn = new Map();
   graph.lanes.forEach((lane, laneIndex) => {
     const number = laneIndex + 1;
     const label = element(doc, 'h2', 'lane-label', lane.label_ja);
@@ -371,6 +399,14 @@ export function mountMap(root, graph, initialWork = null) {
       const junction = junctions.has(id);
       const split = outgoing.get(id).length > 1;
       const level = ranks.get(id);
+      const count = incoming.get(id).length;
+      if (count >= 3) {
+        const extra = 12 * (count - 1);
+        const column = graph.stages ? level + 1 : level;
+        approachByColumn.set(column, Math.max(extra, approachByColumn.get(column) || 0));
+        button.style.setProperty('--approach', extra + 'px');
+        button.setAttribute('data-dense', 'true');
+      }
       const wide = !mainLane && junction && level === last && incoming.get(id).every(source => ranks.get(source) === level - 1)
         && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
@@ -447,7 +483,9 @@ export function mountMap(root, graph, initialWork = null) {
   const steps = element(doc, 'section', 'step-bar');
   steps.setAttribute('aria-label', '選択した作品のつながり');
   steps.hidden = true;
-  shell.append(controls, steps, frame);
+  const dock = element(doc, 'div', 'map-dock');
+  dock.append(steps, controls);
+  shell.append(frame, dock);
   const smaller = element(doc, 'button', 'map-zoom-out', '−');
   const larger = element(doc, 'button', 'map-zoom-in', '＋');
   const full = element(doc, 'button', 'map-fullscreen', '全画面');
@@ -571,7 +609,8 @@ export function mountMap(root, graph, initialWork = null) {
     note.setAttribute('data-fact-id', row.id);
     return note;
   });
-  const search = graph.search ? [searchPanel(doc, graph.search)] : [];
+  const header = doc.querySelector?.('.page-heading');
+  const search = graph.search ? [searchPanel(doc, graph.search, header)] : [];
   const milestones = graph.milestones?.length ? element(doc, 'nav', 'milestones') : null;
   if (milestones) {
     milestones.setAttribute('aria-label', 'MCUの主な合流点');
@@ -587,10 +626,24 @@ export function mountMap(root, graph, initialWork = null) {
     }
   }
   const watch = graph.search && mountWatch({
-    doc, shell, controls, frame, buttons, catalogue: graph.search, element, steps, select,
+    doc, shell, controls: header || controls, frame, buttons, catalogue: graph.search, element, steps, select,
   });
   const closeMenu = phoneMenu(doc, shell, watch, fit, reset, milestones);
-  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
+  if (header && search.length) {
+    header.append(...search);
+    header.setAttribute('data-focus', 'true');
+    const heading = header.querySelector?.('h1');
+    if (heading) {
+      heading.setAttribute('aria-label', heading.textContent);
+      heading.textContent = 'MARVEL STORY MAP';
+    }
+  }
+  root.replaceChildren(...(header ? [] : search), ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
+  const hint = header?.querySelector?.('p');
+  if (hint) legend.append(hint);
+  frame.addEventListener('click', event => {
+    if (event.detail && !event.defaultPrevented && event.target === frame && !dragged && Number.isFinite(event.clientX)) select(null);
+  });
   let drag = null;
   let dragged = false;
   board.addEventListener('pointerdown', event => {
@@ -628,8 +681,12 @@ export function mountMap(root, graph, initialWork = null) {
       pinch = null;
       const tracks = vertical ? graph.lanes.length : last + (graph.stages ? 1 : 0);
       const minimum = !vertical ? '7.5rem' : graph.lanes.length > 4 ? '4.25rem' : '0';
-      board.style.setProperty('grid-template-columns',
-        `repeat(${tracks}, minmax(${minimum}, 1fr))`);
+      const columns = Array.from({length:tracks}, (_, i) => {
+        const space = !vertical && approachByColumn.get(i + 1);
+        return space ? `minmax(calc(7.5rem + ${space}px), 1fr)` : `minmax(${minimum}, 1fr)`;
+      });
+      board.style.setProperty('grid-template-columns', columns.join(' '));
+      board.style.setProperty('--extra', [...approachByColumn.values()].reduce((a,b) => a+b, 0) + 'px');
       board.style.setProperty('--lanes', String(graph.lanes.length));
       board.setAttribute('data-many-lanes', String(graph.lanes.length > 4));
       board.style.setProperty('--stages', String(last));
@@ -657,9 +714,12 @@ export function mountMap(root, graph, initialWork = null) {
       height = outer.height;
       const screen = doc.defaultView.innerHeight || height;
       const top = viewport.top + (doc.fullscreenElement === shell ? 0 : doc.defaultView.scrollY || 0);
-      const room = Math.floor(vertical ? screen * .75 : Math.max(120, screen - top - 12));
-      frame.style.setProperty('max-height', vertical ? '' : room + 'px');
-      minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, room / height);
+      const footer = dock.offsetHeight || Math.max(controls.offsetHeight || 0, steps.hidden ? 0 : steps.offsetHeight || 0);
+      const room = Math.floor(Math.max(120, screen - top - footer - 12));
+      frame.style.setProperty('height', room + 'px');
+      frame.style.setProperty('max-height', room + 'px');
+      const fitHeight = vertical ? Math.min(room, screen * .75) : room;
+      minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, fitHeight / height);
     }
     const overflow = frame.scrollWidth > frame.clientWidth;
     frame.setAttribute('tabindex', overflow ? '0' : '-1');
@@ -669,6 +729,7 @@ export function mountMap(root, graph, initialWork = null) {
       : '右へたどる →';
     if (!outer.width || !outer.height) return;
     lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
+    const usedTracks = [];
     const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
     for (const edge of graph.edges) {
       const sources = incoming.get(edge.target_work_id);
@@ -676,7 +737,7 @@ export function mountMap(root, graph, initialWork = null) {
       const source = boxes.get(edge.source_work_id);
       const target = boxes.get(edge.target_work_id);
       const obstacles = mainLane ? [...boxes.values()].filter(box => box !== source && box !== target) : [];
-      const d = edgePath(source, target, outer, vertical, fraction, obstacles);
+      const d = edgePath(source, target, outer, vertical, fraction, obstacles, usedTracks);
       paths.get(edge.edge_id).setAttribute('d', d);
     }
     zoom(fitted ? minimum : scale);
@@ -728,6 +789,15 @@ export function mountMap(root, graph, initialWork = null) {
       status.textContent = `${works.get(id).title_ja}を選択。たどれる線は${route.edgeIds.length}本です。`;
       panel.removeAttribute('hidden');
       appendReasons(doc, panel, id, route, graph, works, lanes, relations);
+      doc.defaultView.requestAnimationFrame?.(() => {
+        if (selected !== id) return;
+        draw();
+        const card = buttons.get(id).getBoundingClientRect();
+        const bounds = frame.getBoundingClientRect();
+        if (card.bottom > bounds.bottom - 20 || card.top < bounds.top + 20) {
+          frame.scrollTop += card.top + card.height / 2 - bounds.top - frame.clientHeight * .62;
+        }
+      });
     }
   }
 
@@ -742,7 +812,7 @@ export function mountMap(root, graph, initialWork = null) {
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
   observer.observe(frame);
-  for (const node of [...search, ...notes, milestones, controls, steps, doc.querySelector?.('.page-heading')]) {
+  for (const node of [...search, ...notes, milestones, controls, steps, dock, header]) {
     if (node) observer.observe(node);
   }
   doc.defaultView.addEventListener?.('resize', draw);

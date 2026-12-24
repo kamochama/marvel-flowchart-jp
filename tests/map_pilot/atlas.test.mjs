@@ -157,6 +157,63 @@ test('long press cancels on motion or pinch, saves goals and shares watched chec
   assert.equal(restored.getAttribute('data-watched'),'false');
   assert.deepEqual(JSON.parse(saved.get('marvelJapanWatchedIds.v1')), ['spider-man-2002']);
 });
+
+test('step quick actions sync storage and dialog controls, while the mobile handle opens or clears the selection', () => {
+  const saved = new Map();
+  const {root} = fixture(390);
+  const view = root.ownerDocument.defaultView;
+  view.localStorage = {getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
+  const map = mountMap(root, load('spider_man'), 'spider-man-no-way-home-2021');
+  const find = cls => descendants(root).find(n => n.className === cls);
+  const card = descendants(root).find(n => n.getAttribute('data-work-id') === 'spider-man-no-way-home-2021');
+  const event = (type, values = {}) => Object.assign(new Event(type, {cancelable:true}), values);
+  const want = find('step-want');
+  const watched = find('step-watched');
+  assert.equal(want.textContent, '☆');
+  assert.equal(watched.textContent, '○');
+  assert.match(want.getAttribute('aria-label'), /見たい/);
+  assert.match(watched.getAttribute('aria-label'), /視聴済み/);
+  assert.equal(want.getAttribute('aria-pressed'), 'false');
+  assert.equal(watched.getAttribute('aria-pressed'), 'false');
+  want.dispatchEvent(new Event('click'));
+  watched.dispatchEvent(new Event('click'));
+  assert.equal(want.getAttribute('aria-pressed'), 'true');
+  assert.equal(watched.getAttribute('aria-pressed'), 'true');
+  assert.equal(card.getAttribute('data-wanted'), 'true');
+  assert.equal(card.getAttribute('data-watched'), 'true');
+  assert.deepEqual(JSON.parse(saved.get('marvelJapanMapGoals.v1')), ['spider-man-no-way-home-2021']);
+  assert.deepEqual(JSON.parse(saved.get('marvelJapanWatchedIds.v1')), ['spider-man-no-way-home-2021']);
+
+  card.dispatchEvent(new Event('contextmenu', {cancelable:true}));
+  assert.equal(find('watch-save').textContent, '★ 「見たい」から外す');
+  assert.equal(find('watch-check').checked, true);
+  want.dispatchEvent(new Event('click'));
+  watched.dispatchEvent(new Event('click'));
+  assert.equal(find('watch-save').textContent, '☆ 「見たい」に追加');
+  assert.equal(find('watch-check').checked, false);
+  find('watch-close').dispatchEvent(new Event('click'));
+
+  const handle = find('step-handle');
+  handle.dispatchEvent(new Event('click'));
+  assert.ok(find('watch-dialog').open);
+  find('watch-close').dispatchEvent(new Event('click'));
+  handle.dispatchEvent(event('pointerdown', {pointerId:1, clientY:200}));
+  handle.dispatchEvent(event('pointermove', {pointerId:1, clientY:245}));
+  handle.dispatchEvent(event('pointerup', {pointerId:1, clientY:245}));
+  assert.equal(find('step-bar').hidden, true);
+  assert.equal(find('watch-dialog').open, false);
+
+  map.select('spider-man-no-way-home-2021');
+  handle.dispatchEvent(event('pointerdown', {pointerId:2, clientY:240}));
+  handle.dispatchEvent(event('pointermove', {pointerId:2, clientY:180}));
+  handle.dispatchEvent(event('pointercancel', {pointerId:2, clientY:180}));
+  assert.equal(find('step-bar').hidden, false);
+  assert.equal(find('watch-dialog').open, false);
+  handle.dispatchEvent(event('pointerdown', {pointerId:3, clientY:240}));
+  handle.dispatchEvent(event('pointermove', {pointerId:3, clientY:180}));
+  handle.dispatchEvent(event('pointerup', {pointerId:3, clientY:180}));
+  assert.ok(find('watch-dialog').open);
+});
 test('search opens the work on every applicable map and clears with Escape', () => {
   const { root } = fixture(390);
   mountMap(root, load('space'));

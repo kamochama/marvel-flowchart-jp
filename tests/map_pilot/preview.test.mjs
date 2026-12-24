@@ -72,3 +72,42 @@ test('overview highlights the junction; selecting a different lane entry clears 
   map.select('spider-man-2002');
   assert.equal(junction.getAttribute('data-emphasis'), 'none');
 });
+
+test('focus header toggles search, preserves the map and keeps the selected work above the dock', () => {
+  const {root, setWidth} = fixture(390);
+  const doc = root.ownerDocument;
+  doc.defaultView.innerHeight = 800;
+  const header = doc.createElement('header');
+  header.prepend = node => header.children.unshift(node);
+  doc.querySelector = key => key === '.page-heading' ? header : null;
+  const catalogue = graph.works.map(work => ({id:work.work_id, title:work.title_ja, before:[], aliases:'', english:''}));
+  const {select} = mountMap(root, {...graph, search:catalogue});
+  const find = cls => descendants(header).concat(descendants(root)).find(n => n.className === cls);
+  const toggle = find('search-toggle');
+  assert.ok(toggle);
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  find('work-search').children[0].dispatchEvent(Object.assign(new Event('keydown'), {key:'Escape'}));
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  const frame = find('map-frame');
+  frame.getBoundingClientRect = () => ({top:90, width:390});
+  find('map-zoom').offsetHeight = 44;
+  find('step-bar').offsetHeight = 140;
+  select(graph.works[0].work_id);
+  setWidth(390);
+  assert.ok(parseFloat(frame.style.get('height')) <= 570);
+  select(null);
+  setWidth(390);
+  assert.ok(parseFloat(frame.style.get('height')) > 600);
+});
+
+test('dense junctions reserve extra room on the incoming side only', () => {
+  const {root, setWidth} = fixture(1280);
+  mountMap(root, graph);
+  const card = id => descendants(root).find(n => n.getAttribute('data-work-id') === id);
+  const nwh = card('spider-man-no-way-home-2021');
+  assert.ok(parseFloat(nwh.style.get('--approach')) >= 24);
+  assert.ok(!card('spider-man-2002').style.get('--approach'));
+  setWidth(390);
+  assert.ok(parseFloat(nwh.style.get('--approach')) >= 24);
+});
