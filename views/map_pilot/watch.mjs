@@ -271,5 +271,5 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     }, {passive:false});
     card.addEventListener('touchcancel', cancel, {passive:true});
   }
-  return {setWork};
+  return {setWork, showList};
 }
