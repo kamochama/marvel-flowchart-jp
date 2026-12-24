@@ -1,4 +1,5 @@
 import { createRouteResolver } from './route.mjs';
+import { mountWatch } from './watch.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const kinds = {
@@ -522,6 +523,7 @@ export function mountMap(root, graph, initialWork = null) {
       milestones.append(jump);
     }
   }
+  if (graph.search) mountWatch({doc, shell, controls, frame, buttons, catalogue: graph.search, element});
   root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
   let drag = null;
   let dragged = false;
