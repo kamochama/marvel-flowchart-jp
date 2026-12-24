@@ -459,10 +459,12 @@ test('desktop fits visible space, refits on resize and supports full screen and 
   const find = cls => descendants(root).find(n => n.className === cls);
   const height = () => parseFloat(find('map-stage').style.get('height'));
   const click = cls => find(cls).dispatchEvent(new Event('click'));
+  assert.equal(find('map-fit').getAttribute('aria-current'), 'true');
   assert.ok(height() > 500 && height() <= 588);
   click('map-fullscreen');
   assert.ok(height() > 650 && height() <= 718);
   click('map-zoom-in');
+  assert.equal(find('map-fit').getAttribute('aria-current'), 'false');
   assert.ok(height() > 718);
   click('map-zoom-out');
   assert.ok(height() <= 718);
@@ -472,6 +474,7 @@ test('desktop fits visible space, refits on resize and supports full screen and 
   setWidth(1920);
   assert.ok(height() > 800 && height() <= 900);
   click('map-reset');
+  assert.equal(find('map-reset').getAttribute('aria-current'), 'true');
   assert.equal(height(), 1200);
   click('map-fit');
   assert.ok(height() <= 900);

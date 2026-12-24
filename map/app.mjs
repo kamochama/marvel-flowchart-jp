@@ -479,6 +479,8 @@ export function mountMap(root, graph, initialWork = null) {
   function zoom(value) {
     scale = Math.max(minimum, Math.min(3, value));
     fitted = scale === minimum;
+    fit.setAttribute('aria-current', String(fitted));
+    reset.setAttribute('aria-current', String(!fitted && scale === 1));
     smaller.disabled = fitted;
     larger.disabled = scale === 3;
     board.style.setProperty('transform', 'scale(' + scale + ')');
