@@ -7,6 +7,84 @@ import { mountMap } from '../../views/map_pilot/app.mjs';
 import { createRouteResolver } from '../../views/map_pilot/route.mjs';
 
 const load = slug => JSON.parse(readFileSync(join(process.env.ATLAS_DIR, slug + '.json'), 'utf8'));
+test('watch plans cover all ancestors once across categories, including direct-only bridges', () => {
+  const atlas = load('atlas');
+  const {root} = fixture(1080);
+  mountMap(root, atlas);
+  const find = cls => descendants(root).find(n => n.className === cls);
+  for (const {work_id: id} of atlas.works) {
+    const card = descendants(root).find(n => n.getAttribute('data-work-id') === id);
+    const menu = new Event('contextmenu', {cancelable:true});
+    card.dispatchEvent(menu);
+    assert.ok(menu.defaultPrevented);
+    find('watch-plan').dispatchEvent(new Event('click'));
+    const rows = descendants(root).map(n => n.getAttribute('data-plan-id')).filter(Boolean);
+    const expected = new Set([id]);
+    for (const work of expected) for (const edge of atlas.edges) {
+      if (edge.target_work_id === work) expected.add(edge.source_work_id);
+    }
+    assert.deepEqual(new Set(rows), expected);
+    assert.equal(rows.length, expected.size);
+    assert.equal(rows.at(-1), id);
+    for (const edge of atlas.edges) if (expected.has(edge.target_work_id)) {
+      assert.ok(rows.indexOf(edge.source_work_id) < rows.indexOf(edge.target_work_id));
+    }
+    find('watch-close').dispatchEvent(new Event('click'));
+  }
+});
+
+test('long press cancels on motion or pinch, saves goals and shares watched checks', () => {
+  const saved = new Map([['marvelJapanWatchedIds.v1', '["spider-man-2002"]']]);
+  const open = slug => {
+    const {root} = fixture(390);
+    const view = root.ownerDocument.defaultView;
+    view.localStorage = {getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
+    let timer;
+    view.setTimeout = fn => { timer = fn; return 1; };
+    view.clearTimeout = () => { timer = null; };
+    mountMap(root, load(slug));
+    return {root, tick:()=>timer?.(), find:cls=>descendants(root).find(n=>n.className===cls)};
+  };
+  const {root, tick, find} = open('spider_man');
+  const id = 'spider-man-no-way-home-2021';
+  const card = descendants(root).find(n=>n.getAttribute('data-work-id')===id);
+  const touch = (name,...xs) => card.dispatchEvent(Object.assign(new Event(name),{touches:xs.map(clientX=>({clientX,clientY:5}))}));
+  touch('touchstart',10); touch('touchmove',50); tick();
+  assert.ok(!find('watch-plan'));
+  touch('touchstart',10); touch('touchstart',10,20); tick();
+  assert.ok(!find('watch-plan'));
+  touch('touchstart',10); touch('touchcancel'); tick();
+  assert.ok(!find('watch-plan'));
+  touch('touchstart',10); touch('touchend'); tick();
+  assert.ok(!find('watch-plan'));
+  touch('touchstart',10); tick(); touch('touchend');
+  find('watch-save').dispatchEvent(new Event('click'));
+  assert.equal(card.getAttribute('data-wanted'),'true');
+  find('watch-plan').dispatchEvent(new Event('click'));
+  const rows = descendants(root).filter(n=>n.getAttribute('data-plan-id'));
+  assert.ok(rows.some(n=>n.getAttribute('data-plan-id')==='avengers-endgame-2019'));
+  assert.equal(rows.find(n=>n.getAttribute('data-plan-id')==='spider-man-2002').getAttribute('data-watched'),'true');
+  const checkbox = descendants(rows.at(-1)).find(n=>n.tagName==='input');
+  checkbox.checked = true;
+  checkbox.dispatchEvent(new Event('change'));
+  assert.equal(card.getAttribute('data-watched'),'true');
+  const next = open('mcu');
+  const restored = descendants(next.root).find(n=>n.getAttribute('data-work-id')===id);
+  assert.equal(restored.getAttribute('data-watched'),'true');
+  assert.equal(restored.getAttribute('data-wanted'),'true');
+  next.find('watch-list').dispatchEvent(new Event('click'));
+  assert.equal(next.find('watch-goal').textContent, 'スパイダーマン：ノー・ウェイ・ホーム');
+  next.find('watch-remove').dispatchEvent(new Event('click'));
+  assert.ok(!next.find('watch-goal'));
+  assert.ok(JSON.parse(saved.get('marvelJapanWatchedIds.v1')).includes(id));
+  next.find('watch-close').dispatchEvent(new Event('click'));
+  restored.dispatchEvent(new Event('contextmenu', {cancelable:true}));
+  const toggle = next.find('watch-check');
+  toggle.checked = false;
+  toggle.dispatchEvent(new Event('change'));
+  assert.equal(restored.getAttribute('data-watched'),'false');
+  assert.deepEqual(JSON.parse(saved.get('marvelJapanWatchedIds.v1')), ['spider-man-2002']);
+});
 test('search opens the work on every applicable map and clears with Escape', () => {
   const { root } = fixture(390);
   mountMap(root, load('space'));

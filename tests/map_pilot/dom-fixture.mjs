@@ -13,6 +13,8 @@ class Element extends EventTarget {
   setAttribute(key, value) { this.attributes.set(key, String(value)); }
   getAttribute(key) { return this.attributes.get(key) ?? null; }
   removeAttribute(key) { this.attributes.delete(key); }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
   getBoundingClientRect() {
     const width = this.ownerDocument.width;
     const column = Number.parseInt(this.style.get('grid-column') ?? '1', 10);

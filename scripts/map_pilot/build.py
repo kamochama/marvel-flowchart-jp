@@ -136,7 +136,11 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
             report = compare_maps(repo_root, maps)
             works = read_table(repo_root / "data/library/works.csv", "work_id")
             overview = project_overview(repo_root / "data/map_pilot/overview.json", maps)
-            overview_ids = {work["work_id"] for work in overview["works"]}
+            overview_ids = {work["work_id"]: work for work in overview["works"]}
+            # Category views need the same complete ancestry as the atlas.
+            before = {key: [] for key in overview_ids}
+            for edge in overview["edges"]:
+                before[edge["target_work_id"]].append(edge["source_work_id"])
             destinations = {
                 key: ([{"page": page_name(OVERVIEW), "label": "全体地図"}] if key in overview_ids else [])
                 + [{"page": page_name(name), "label": MAPS[name][0]} for name in names]
@@ -145,7 +149,8 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
             search = [
                 {"id": key, "title": works[key]["title_ja"], "english": works[key]["title_en"],
                  "aliases": works[key]["aliases_ja"],
-                 "maps": links}
+                 "maps": links, "before": before[key], "stage": overview["stages"][key],
+                 "year": overview_ids[key]["year"]}
                 for key, links in destinations.items()
             ]
             for slug, model in {**maps, OVERVIEW: overview}.items():
@@ -165,7 +170,7 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
             model = load_pilot(repo_root, repo_root / "data/map_pilot/spider_man.json")
             write_map(repo_root, staged, "spider_man", model, False, False)
         assets = repo_root / "views/map_pilot"
-        for name in ("style.css", "route.mjs", "app.mjs"):
+        for name in ("style.css", "route.mjs", "watch.mjs", "app.mjs"):
             shutil.copyfile(assets / name, staged / name)
         staged.rename(out_dir)
 
