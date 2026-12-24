@@ -42,6 +42,33 @@ body {
 .page-heading nav a[aria-current] { background: var(--mcu); color: var(--page); font-weight: 700; }
 .page-heading nav a:hover { box-shadow: inset 0 0 0 1px var(--mcu); }
 .overview-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--mcu); }
+.phone-menu-button { display: none; }
+.phone-drawer {
+  position: fixed; inset: 0 auto 0 0; margin: 0; width: min(86vw, 22rem);
+  max-width: none; height: 100vh; height: 100dvh; max-height: none;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  border: 0; border-right: 1px solid var(--rule); background: var(--panel);
+  color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+}
+.phone-drawer::backdrop { background: #030915ba; }
+body:has(.phone-drawer[open]) { overflow: hidden; }
+.drawer-head, .drawer-tools { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.drawer-head h2 { margin: 0; font-size: 1.2rem; }
+.phone-drawer h3 { font-size: .85rem; color: var(--mcu); margin: 1.3rem 0 .5rem; }
+.phone-drawer p { font-size: .88rem; line-height: 1.65; color: var(--muted); margin: .45rem 0; }
+.phone-drawer button, .phone-menu-button {
+  min-height: 44px; border: 1px solid var(--rule); border-radius: .65rem;
+  background: var(--tile); color: var(--ink); font: inherit; font-size: .9rem;
+  padding: .55rem .75rem; cursor: pointer;
+}
+.phone-drawer > button { width: 100%; text-align: left; margin-bottom: .4rem; }
+.phone-drawer .drawer-plans { margin-top: 1rem; background: #20395c; border-color: #648dc1; color: #d7ebff; }
+.drawer-tools button { flex: 1; }
+.phone-drawer .overview-link { margin-top: 1rem; font-size: .9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-drawer[open] { animation: drawer-in .16s ease-out; }
+  @keyframes drawer-in { from { transform: translateX(-100%); } }
+}
 .tab-strip { display: flex; align-items: center; gap: .4rem; width: 100%; min-width: 0; order: 1; }
 .tab-strip button {
   flex: none; width: 2.6rem; height: 44px; background: var(--panel); color: var(--mcu);
@@ -368,6 +395,19 @@ body:has(.watch-dialog[open]) { overflow: hidden; }
 @media (max-width: 680px) {
   .page-heading { display: flex; flex-direction: column; }
   .page-heading h1 { order: -1; }
+  .page-heading:has(.phone-menu-button) {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: .45rem .65rem; align-items: center;
+  }
+  .phone-menu-button { display: grid; place-items: center; grid-area: 1 / 1; padding: 0; }
+  .menu-lines {
+    width: 20px; height: 2px; background: currentColor; border-radius: 2px;
+    box-shadow: 0 -6px currentColor, 0 6px currentColor;
+  }
+  .page-heading:has(.phone-menu-button) h1 { grid-area: 1 / 2; font-size: 1.12rem; }
+  .page-heading:has(.phone-menu-button) > :is(p, .tab-strip) { grid-column: 1 / -1; }
+  .page-heading:has(.phone-menu-button) p { margin: 0; font-size: .83rem; }
+  .page-heading:has(.phone-menu-button) > .overview-link,
+  #pilot-map:has(.phone-drawer) > .milestones { display: none; }
   .tab-strip button { display: none; }
   .page-heading p { margin-bottom: .4rem; }
   .page-heading .map-tabs a { min-height: 44px; }

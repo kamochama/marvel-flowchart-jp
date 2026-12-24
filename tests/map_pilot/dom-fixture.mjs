@@ -14,6 +14,7 @@ class Element extends EventTarget {
   getAttribute(key) { return this.attributes.get(key) ?? null; }
   removeAttribute(key) { this.attributes.delete(key); }
   showModal() { this.open = true; }
+  click() { this.dispatchEvent(new Event('click')); }
   close() { this.open = false; }
   getBoundingClientRect() {
     const width = this.ownerDocument.width;

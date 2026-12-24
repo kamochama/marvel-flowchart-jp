@@ -225,6 +225,64 @@ function searchPanel(doc, works) {
   return panel;
 }
 
+function phoneMenu(doc, shell, watch, fit, reset, milestones) {
+  const header = doc.querySelector?.('.page-heading');
+  if (!header || !watch) return;
+  const drawer = element(doc, 'dialog', 'phone-drawer');
+  if (!drawer.showModal) return;
+  drawer.setAttribute('id', 'phone-drawer');
+  drawer.setAttribute('aria-label', '地図メニュー');
+  const trigger = element(doc, 'button', 'phone-menu-button');
+  trigger.setAttribute('type', 'button');
+  trigger.setAttribute('aria-label', 'メニューを開く');
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.setAttribute('aria-controls', 'phone-drawer');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.append(element(doc, 'span', 'menu-lines'));
+  function close() {
+    if (drawer.open) drawer.close();
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+  function action(cls, label, run) {
+    const button = element(doc, 'button', cls, label);
+    button.setAttribute('type', 'button');
+    button.addEventListener('click', () => { close(); run?.(); });
+    return button;
+  }
+  const head = element(doc, 'div', 'drawer-head');
+  head.append(element(doc, 'h2', '', 'メニュー'), action('drawer-close', '閉じる'));
+  const tools = element(doc, 'div', 'drawer-tools');
+  tools.append(action('drawer-fit', '全体を見る', () => fit.click()),
+    action('drawer-reset', '等倍に戻す', () => reset.click()));
+  drawer.append(head, action('drawer-plans', '★  見たい・予習リスト', watch.showList),
+    element(doc, 'h3', '', '地図の表示'), tools);
+  if (milestones) {
+    drawer.append(element(doc, 'h3', '', 'MCUの合流点へ移動'));
+    for (const jump of milestones.children) {
+      drawer.append(action('drawer-jump', jump.textContent, () => jump.click()));
+    }
+  }
+  drawer.append(element(doc, 'h3', '', '使い方'),
+    element(doc, 'p', '', '作品をタップすると、そこまでの道が光ります。もう一度タップすると選択を解除できます。'),
+    element(doc, 'p', '', '長押しで「見たい」に追加したり、視聴済みにチェックを付けたりできます。2本指で地図を拡大・縮小できます。'));
+  const legacy = doc.querySelector('.page-heading > .overview-link');
+  if (legacy) drawer.append(legacy.cloneNode(true));
+  trigger.addEventListener('click', () => {
+    drawer.showModal();
+    drawer.scrollTop = 0;
+    trigger.setAttribute('aria-expanded', 'true');
+  });
+  drawer.addEventListener('close', () => {
+    if (!drawer.open) trigger.setAttribute('aria-expanded', 'false');
+  });
+  drawer.addEventListener('click', event => {
+    if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) close();
+  });
+  header.prepend(trigger);
+  shell.append(drawer);
+  return close;
+}
+
 export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
   const doc = root.ownerDocument;
@@ -529,6 +587,7 @@ export function mountMap(root, graph, initialWork = null) {
   const watch = graph.search && mountWatch({
     doc, shell, controls, frame, buttons, catalogue: graph.search, element, steps, select,
   });
+  const closeMenu = phoneMenu(doc, shell, watch, fit, reset, milestones);
   root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
   let drag = null;
   let dragged = false;
@@ -560,6 +619,7 @@ export function mountMap(root, graph, initialWork = null) {
   function draw() {
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
+      if (!vertical) closeMenu?.();
       arrow.setAttribute('orient', vertical ? '90' : '0');
       fitted = !vertical || (!!graph.stages && !selected);
       scale = 1;

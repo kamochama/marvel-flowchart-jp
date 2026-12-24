@@ -7,6 +7,37 @@ import { mountMap } from '../../views/map_pilot/app.mjs';
 import { createRouteResolver } from '../../views/map_pilot/route.mjs';
 
 const load = slug => JSON.parse(readFileSync(join(process.env.ATLAS_DIR, slug + '.json'), 'utf8'));
+test('phone drawer opens from the header, hands off to plans and closes on desktop', () => {
+  const {root, setWidth} = fixture(390);
+  const doc = root.ownerDocument;
+  const header = doc.createElement('header');
+  header.prepend = node => header.children.unshift(node);
+  doc.querySelector = selector => selector === '.page-heading' ? header : null;
+  const find = cls => [...descendants(header), ...descendants(root)].find(n => n.className === cls);
+  const click = node => node.dispatchEvent(new Event('click'));
+  mountMap(root, load('atlas'), 'thor-2011');
+  const trigger = find('phone-menu-button'), drawer = find('phone-drawer');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  click(trigger);
+  assert.ok(drawer.open);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  click(find('drawer-close'));
+  assert.equal(drawer.open, false);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  click(trigger);
+  click(find('drawer-plans'));
+  assert.ok(!drawer.open && find('watch-dialog').open);
+  click(find('watch-close'));
+  assert.equal(descendants(root).find(n => n.getAttribute('aria-pressed') === 'true').getAttribute('data-work-id'), 'thor-2011');
+  click(trigger);
+  click(find('drawer-jump'));
+  assert.equal(descendants(root).find(n => n.getAttribute('aria-pressed') === 'true').getAttribute('data-work-id'), 'the-avengers-2012');
+  assert.ok(!drawer.open);
+  click(trigger);
+  setWidth(1080);
+  assert.ok(!drawer.open);
+});
+
 test('a tap exposes direct neighbours and a complete plan without a context menu', () => {
   const {root} = fixture(390);
   const graph = load('spider_man');
