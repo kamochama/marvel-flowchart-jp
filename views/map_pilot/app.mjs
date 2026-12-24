@@ -386,7 +386,10 @@ export function mountMap(root, graph, initialWork = null) {
   const percent = element(doc, 'span', 'map-percent');
   for (const button of [fit, reset]) button.setAttribute('type', 'button');
   const shell = element(doc, 'div', 'map-shell');
-  shell.append(controls, frame);
+  const steps = element(doc, 'section', 'step-bar');
+  steps.setAttribute('aria-label', '選択した作品のつながり');
+  steps.hidden = true;
+  shell.append(controls, steps, frame);
   const smaller = element(doc, 'button', 'map-zoom-out', '−');
   const larger = element(doc, 'button', 'map-zoom-in', '＋');
   const full = element(doc, 'button', 'map-fullscreen', '全画面');
@@ -523,7 +526,9 @@ export function mountMap(root, graph, initialWork = null) {
       milestones.append(jump);
     }
   }
-  if (graph.search) mountWatch({doc, shell, controls, frame, buttons, catalogue: graph.search, element});
+  const watch = graph.search && mountWatch({
+    doc, shell, controls, frame, buttons, catalogue: graph.search, element, steps, select,
+  });
   root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
   let drag = null;
   let dragged = false;
@@ -618,6 +623,7 @@ export function mountMap(root, graph, initialWork = null) {
   function select(id) {
     const route = resolve(id);
     selected = id;
+    watch?.setWork(id);
     for (const [link, page] of tabs) {
       const carriesWork = id && (link === current || graph.related_maps?.[id]?.some(map => map.page === page));
       link.setAttribute('href', carriesWork ? page + '?work=' + encodeURIComponent(id) : page);
@@ -674,7 +680,7 @@ export function mountMap(root, graph, initialWork = null) {
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
   observer.observe(frame);
-  for (const node of [...search, ...notes, milestones, controls, doc.querySelector?.('.page-heading')]) {
+  for (const node of [...search, ...notes, milestones, controls, steps, doc.querySelector?.('.page-heading')]) {
     if (node) observer.observe(node);
   }
   doc.defaultView.addEventListener?.('resize', draw);
