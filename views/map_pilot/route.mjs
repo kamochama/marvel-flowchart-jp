@@ -1,4 +1,4 @@
-const directOnly = new Set(['crossover', 'lore', 'side_story', 'bridge']);
+const directOnly = new Set(['crossover', 'lore', 'side_story', 'bridge', 'character_link']);
 const kinds = new Set(['sequel', 'character_context', 'assembly', 'series', 'story', 'spinoff', 'callback', 'preview', ...directOnly]);
 
 export function createRouteResolver(graph) {
@@ -55,6 +55,9 @@ export function createRouteResolver(graph) {
     }
   }
 
+  const characters = new Map((graph.relations ?? []).filter(r => r.kind === 'character_link')
+    .map(r => [r.relation_id, new Set(r.fact_refs.map(ref => ref.role))]));
+
   return function resolve(selected) {
     if (selected === null) return { workIds: [], edgeIds: [] };
     if (!known.has(selected)) throw new Error(`unknown work: ${selected}`);
@@ -64,6 +67,24 @@ export function createRouteResolver(graph) {
     for (const edge of arrivals) {
       workIds.add(edge.source_work_id);
       edgeIds.add(edge.edge_id);
+    }
+    // Continue Yelena's thread through Hawkeye without switching to Fisk there.
+    for (const first of arrivals.filter(edge => edge.kind === 'character_link')) {
+      for (const id of characters.get(first.relation_id)) {
+        const pending = [first.source_work_id];
+        const visited = new Set();
+        while (pending.length) {
+          const work = pending.pop();
+          if (visited.has(work)) continue;
+          visited.add(work);
+          for (const edge of crossing.get(work) ?? []) {
+            if (!characters.get(edge.relation_id)?.has(id)) continue;
+            workIds.add(edge.source_work_id);
+            edgeIds.add(edge.edge_id);
+            pending.push(edge.source_work_id);
+          }
+        }
+      }
     }
     return { workIds: [...workIds].sort(), edgeIds: [...edgeIds].sort() };
   };

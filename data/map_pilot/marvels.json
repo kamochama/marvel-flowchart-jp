@@ -4,7 +4,8 @@
     {"lane_id": "carol", "label_ja": "キャロル", "work_ids": ["captain-marvel-2019", "the-marvels-2023"]},
     {"lane_id": "kamala", "label_ja": "カマラ", "work_ids": ["ms-marvel-2022"]},
     {"lane_id": "fury", "label_ja": "フューリー", "work_ids": ["secret-invasion-2023"]},
-    {"lane_id": "peter", "label_ja": "ピーターの欧州旅行", "work_ids": ["spider-man-far-from-home-2019"]}
+    {"lane_id": "peter", "label_ja": "ピーターの欧州旅行", "work_ids": ["spider-man-far-from-home-2019"]},
+    {"lane_id": "monica", "label_ja": "モニカ", "work_ids": ["wandavision-2021"]}
   ],
   "sequels": [
     {"fact_id": "work-relation-avengers-infinity-war-2018-avengers-endgame-2019-sequel", "explanation_ja": "アベンジャーズの戦いの続き。"},
@@ -15,6 +16,9 @@
     {"source": "ms-marvel-2022", "target": "the-marvels-2023", "fact_kind": "story_link", "explanation_ja": "カマラがキャロルたちと出会う。"},
     {"source": "captain-marvel-2019", "target": "secret-invasion-2023", "fact_kind": "world_lore", "explanation_ja": "フューリーとタロスの関係や、スクラル人が抱える問題を知る手がかり。直接の続編ではありません。"},
     {"source": "spider-man-far-from-home-2019", "target": "secret-invasion-2023", "fact_kind": "world_lore", "explanation_ja": "フューリーたちにまつわる種明かしが、スクラル人の変身能力を知る手がかり。"}
+  ],
+  "character_links": [
+    {"source": "wandavision-2021", "target": "the-marvels-2023", "entities": ["entity-x-06c4fa169e"], "explanation_ja": "ウェストビューで能力を得たモニカが、キャロルやカマラと共に戦う。"}
   ],
   "crossovers": [],
   "comparisons": [

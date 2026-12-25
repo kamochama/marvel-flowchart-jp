@@ -307,6 +307,27 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
             inventory.append({"kind": "work_caution", "id": item["target"], "disposition": "editorial",
                               "note_ja": required_text(item, "target_caution_ja")})
 
+    for item in config.get("character_links", []):
+        source, target = item["source"], item["target"]
+        entities = item["entities"]
+        if (source not in membership or target not in membership or source == target
+                or not entities or len(set(entities)) != len(entities)):
+            raise ValueError(f"invalid character link: {source} to {target}")
+        refs = []
+        for entity in entities:
+            facts.row("entities.csv", entity)
+            for work in (source, target):
+                key = f"appearance-{work}-{entity}"
+                row = facts.row("appearances.csv", key)
+                if ((row["work_id"], row["entity_id"]) != (work, entity)
+                        or row["verification_status"] not in {"legacy_seed", "source_verified"}):
+                    raise ValueError(f"invalid character appearance: {key}")
+                refs.append(facts.reference("appearances.csv", key, entity))
+        relation = {"relation_id": f"characters:{source}:{target}", "kind": "character_link",
+                    "source_work_id": source, "target_work_id": target, "fact_refs": refs}
+        relations.append(relation)
+        edges.append(edge_row(source, target, relation, item))
+
     for item in config.get("credit_links", []):
         source, target = item["source"], item["target"]
         if source == target or source not in membership or target not in membership or not item["credit_scenes"]:

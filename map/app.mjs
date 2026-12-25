@@ -1,12 +1,12 @@
-import { createRouteResolver } from './route.mjs?v=f54436209614';
-import { mountWatch } from './watch.mjs?v=f54436209614';
+import { createRouteResolver } from './route.mjs?v=4dfae1b0d237';
+import { mountWatch } from './watch.mjs?v=4dfae1b0d237';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const kinds = {
   callback: '旧作の役で再登場', preview: '仮接続',
   sequel: '同じ系列の続編', crossover: '別の世界からの合流', character_context: '人物の共有',
   assembly: '登場人物の合流', story: '物語のつながり', series: 'シリーズをたどる',
-  lore: '世界設定の背景',
+  lore: '世界設定の背景', character_link: '人物をたどる',
   bridge: 'マルチバースの接点', spinoff: 'スピンオフ',
   side_story: '視聴の寄り道',
 };
@@ -61,7 +61,7 @@ function mapLayout(graph) {
 }
 
 function isProvisional(relation) {
-  return relation.fact_refs.some(fact => fact.fact_table === 'work_relations.csv'
+  return relation.fact_refs.some(fact => (fact.fact_table === 'work_relations.csv' || relation.kind === 'character_link')
     && fact.verification_status === 'legacy_seed');
 }
 

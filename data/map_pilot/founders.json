@@ -19,6 +19,9 @@
     {"source": "captain-america-the-winter-soldier-2014", "target": "avengers-age-of-ultron-2015", "fact_kind": "crossover", "explanation_ja": "スティーブの単独作からチームに戻る。"},
     {"source": "avengers-age-of-ultron-2015", "target": "captain-america-civil-war-2016", "fact_kind": "aftermath", "explanation_ja": "チームの戦いの余波が、仲間同士の対立につながる。"}
   ],
+  "character_links": [
+    {"source": "the-avengers-2012", "target": "captain-america-the-winter-soldier-2014", "entities": ["entity-x-927d19aa0b", "entity-x-f2dcf7c7cc"], "explanation_ja": "ニューヨークで共闘したスティーブとナターシャが、今度はシールドの任務に挑む。"}
+  ],
   "crossovers": [],
   "comparisons": [
     {"fact_table": "work_relations.csv", "fact_id": "work-relation-the-avengers-2012-captain-america-the-winter-soldier-2014-world-lore", "note_ja": "世界設定上の接点だけで『アベンジャーズ』をスティーブの単独作の前作にしない。"}
