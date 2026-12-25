@@ -58,6 +58,9 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual({f.suffix for f in self.out.iterdir()}, {".html", ".json", ".mjs", ".css"})
         self.assertFalse((self.out / "coverage.json").exists())
         html = (self.out / "atlas.html").read_text("utf-8")
+        self.assertIn('src="app.mjs?v=', html)
+        self.assertIn('href="style.css?v=', html)
+        self.assertIn('route.mjs?v=', (self.out / "app.mjs").read_text("utf-8"))
         self.assertIn('href="../index.html"', html)
         self.assertIn('href="sony.html"', html)
         graph = read_json(self.out / "atlas.json")
@@ -116,6 +119,36 @@ class AtlasTests(unittest.TestCase):
         vision = next(work for work in read_json(self.out / "witches.json")["works"]
                       if work["work_id"] == "visionquest-2026-10-14")
         self.assertEqual(vision["release_label"], "発表時の予定")
+
+    def test_future_preview_is_not_a_fact_and_blade_is_a_role_callback(self):
+        build.build_atlas(ROOT, self.out)
+        source = "spider-man-brand-new-day-2026-07-31"
+        target = "avengers-secret-wars-2027-12-17"
+        for slug in ("atlas", "future"):
+            graph = read_json(self.out / f"{slug}.json")
+            self.assertEqual([(e["source_work_id"], e["target_work_id"]) for e in graph["previews"]],
+                             [(source, target)])
+            self.assertFalse(any(e["source_work_id"] == source and e["target_work_id"] == target
+                                 for e in graph["edges"]))
+            secret = next(w for w in graph["search"] if w["id"] == target)
+            self.assertEqual(secret["preview_before"], [source])
+            self.assertEqual(secret["before"], ["avengers-doomsday-2026-12-18"])
+            self.assertIn("2027年公開予定", secret["title"])
+        animated = read_json(self.out / "animated_spider.json")
+        beyond = next(w for w in animated["works"] if w["work_id"] == "spider-man-beyond-the-spider-verse-tba")
+        self.assertEqual(beyond["release_label"], "公開予定")
+        for slug in ("atlas", "legacy_films", "tva"):
+            graph = read_json(self.out / f"{slug}.json")
+            callbacks = [r for r in graph["relations"] if r["kind"] == "callback"]
+            if slug != "tva":
+                self.assertEqual({r["source_work_id"] for r in callbacks},
+                                 {"blade-trinity-2004", "elektra-2005", "fantastic-four-rise-of-the-silver-surfer-2007"})
+            callback, = [r for r in callbacks if r["source_work_id"] == "blade-trinity-2004"]
+            self.assertEqual(callback["source_work_id"], "blade-trinity-2004")
+            self.assertEqual(callback["target_work_id"], "deadpool-wolverine-2024")
+            self.assertNotIn("entity_id", callback)
+            self.assertEqual(callback["fact_refs"][0]["verification_status"], "legacy_seed")
+            self.assertTrue(callback["fact_refs"][0]["sources"])
 
     def test_animation_uses_work_ids_and_does_not_treat_conflicting_dates_as_certain(self):
         build.build_atlas(ROOT, self.out)
@@ -194,7 +227,7 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(report["pairs"]["edge-thor-2011-the-avengers-2012"]["maps"], ["avengers", "mcu"])
         self.assertEqual(report["works"]["iron-man-3-2013"], ["founders", "shorts"])
         self.assertEqual(report["works"]["guardians-of-the-galaxy-2014"], ["space"])
-        self.assertEqual(report["works"]["blade-1998-1998"], ["legacy_films"])
+        self.assertEqual(report["works"]["blade-1998-1998"], ["tva", "legacy_films"])
         self.assertEqual([work for work, maps in report["works"].items() if not maps], [])
         indexed = read_json(self.out / "atlas.json")["search"]
         overview_ids = {w["work_id"] for w in read_json(self.out / "atlas.json")["works"]}

@@ -1,8 +1,9 @@
-import { createRouteResolver } from './route.mjs';
-import { mountWatch } from './watch.mjs';
+import { createRouteResolver } from './route.mjs?v=fc4b16c42b9f';
+import { mountWatch } from './watch.mjs?v=fc4b16c42b9f';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const kinds = {
+  callback: '旧作の役で再登場', preview: '仮接続',
   sequel: '同じ系列の続編', crossover: '別の世界からの合流', character_context: '人物の共有',
   assembly: '登場人物の合流', story: '物語のつながり', series: 'シリーズをたどる',
   lore: '世界設定の背景',
@@ -79,14 +80,16 @@ function clearsCards(curve, cards) {
 
 // The marker extends from the end of the line towards the card.
 const arrowLength = 10;
-function edgePath(source, target, board, vertical, fraction, obstacles) {
+function edgePath(source, target, board, vertical, fraction, obstacles, usedTracks) {
   const gap = 5;
   // Route in one coordinate system, then rotate axes for the vertical view.
   const from = vertical ? [source.bottom + gap, source.left + source.width / 2]
     : [source.right + gap, source.top + source.height / 2];
   const to = vertical ? [target.top - gap - arrowLength, target.left + target.width * fraction]
     : [target.left - gap - arrowLength, target.top + target.height * fraction];
-  const middle = (from[0] + to[0]) / 2;
+  // Stagger short parallel approaches to the same junction in the free gap.
+  const span = to[0] - from[0];
+  const middle = (from[0] + to[0]) / 2 + (fraction - .5) * Math.min(42, span * .8);
   const normal = routeCurve(from, to, middle, middle);
   let chosen = [normal];
   if (obstacles.length) {
@@ -114,8 +117,9 @@ function edgePath(source, target, board, vertical, fraction, obstacles) {
       // For long links blocked at both ends, use a free gutter between lanes.
       if (chosen[0] === normal) {
         const start = from[0] + 4, end = to[0] - 4;
-        const tracks = [...new Set(boxes.flatMap(box => [box.top - 3.5, box.bottom + 3.5]))];
-        const cost = y => Math.abs(y - from[1]) + Math.abs(y - to[1]);
+        const tracks = [...new Set(boxes.flatMap(box => [box.top - 6, box.bottom + 6, box.top - 3.5, box.bottom + 3.5]))];
+        const cost = y => Math.abs(y - from[1]) + Math.abs(y - to[1])
+          + (usedTracks.some(t => Math.abs(t.y - y) < 6 && t.end > start && t.start < end) ? 80 : 0);
         for (const y of tracks.sort((a, b) => cost(a) - cost(b))) {
           if (available.some(box => box.top <= y && box.bottom >= y)) continue;
           const p = [start, y], q = [end, y];
@@ -123,6 +127,7 @@ function edgePath(source, target, board, vertical, fraction, obstacles) {
             routeCurve(q, to, end, end)];
           if (candidate.every(segment => clearsCards(segment, available))) {
             chosen = candidate;
+            usedTracks.push({start, end, y});
             break;
           }
         }
@@ -163,11 +168,11 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
     const item = element(doc, 'details', 'edge-reason');
     item.append(element(doc, 'summary', '', `${from} → ${to}`));
     const relation = relations.get(edge.relation_id);
-    const review = isProvisional(relation) ? '（視聴の参考・出典確認中）' : '';
+    const review = relation && isProvisional(relation) ? '（視聴の参考・出典確認中）' : '';
     item.append(element(doc, 'p', '', `${kinds[edge.kind]}${review} · ${edge.explanation_ja}`));
     if (edge.anchor_note_ja) item.append(element(doc, 'p', 'anchor-note', edge.anchor_note_ja));
     const links = new Map();
-    for (const fact of relation.fact_refs) {
+    for (const fact of relation?.fact_refs ?? []) {
       for (const source of fact.sources) links.set(source.source_id, source);
     }
     if (links.size) {
@@ -186,13 +191,33 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
   panel.replaceChildren(...contents);
 }
 
-function searchPanel(doc, works) {
+function searchPanel(doc, works, header) {
   const panel = element(doc, 'section', 'work-search');
   panel.setAttribute('role', 'search');
   const input = element(doc, 'input');
   input.setAttribute('type', 'search');
   input.setAttribute('aria-label', 'すべての地図から作品を検索');
-  input.setAttribute('placeholder', '作品名を検索（日本語・英語）');
+  input.setAttribute('placeholder', '作品を検索');
+  const toggle = element(doc, 'button', 'search-toggle');
+  toggle.setAttribute('type', 'button');
+  toggle.setAttribute('aria-label', '作品検索');
+  toggle.setAttribute('aria-controls', 'work-search');
+  panel.setAttribute('id', 'work-search');
+  function expand(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    panel.setAttribute('data-open', String(open));
+  }
+  expand(false);
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    expand(open);
+    if (open) input.focus?.();
+  });
+  header?.append(toggle);
+  doc.addEventListener?.('pointerdown', event => {
+    if (!panel.contains(event.target) && !toggle.contains(event.target)) expand(false);
+  });
+  input.addEventListener('focus', () => expand(true));
   const results = element(doc, 'div', 'search-results');
   const status = element(doc, 'p', 'search-status');
   status.setAttribute('aria-live', 'polite');
@@ -215,12 +240,16 @@ function searchPanel(doc, works) {
     })));
   }
   input.addEventListener('input', update);
-  input.addEventListener('keydown', event => {
+  input.addEventListener('keydown', closeSearch);
+  results.addEventListener('keydown', closeSearch);
+  function closeSearch(event) {
     if (event.key === 'Escape' && !event.isComposing) {
       input.value = '';
       update();
+      expand(false);
+      if (toggle.offsetWidth) toggle.focus();
     }
-  });
+  }
   panel.append(input, status, results);
   return panel;
 }
@@ -263,6 +292,7 @@ function phoneMenu(doc, shell, watch, fit, reset, milestones) {
     }
   }
   drawer.append(element(doc, 'h3', '', '使い方'),
+    element(doc, 'p', '', 'PCではホイールで拡大・縮小、ドラッグで移動。右クリックで作品メニューを開けます。'),
     element(doc, 'p', '', '作品をタップすると、そこまでの道が光ります。もう一度タップすると選択を解除できます。'),
     element(doc, 'p', '', '長押しで「見たい」に追加したり、視聴済みにチェックを付けたりできます。2本指で地図を拡大・縮小できます。'));
   const legacy = doc.querySelector('.page-heading > .overview-link');
@@ -285,6 +315,7 @@ function phoneMenu(doc, shell, watch, fit, reset, milestones) {
 
 export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
+  if (graph.previews?.length) graph = {...graph, edges: [...graph.edges, ...graph.previews]};
   const doc = root.ownerDocument;
   const tabs = [...(doc.querySelectorAll?.('.map-tabs a') ?? [])].map(link => [link, link.getAttribute('href')]);
   const current = doc.querySelector?.('.map-tabs [aria-current="page"]');
@@ -295,7 +326,6 @@ export function mountMap(root, graph, initialWork = null) {
       strip.scrollBy({ left: (i ? 1 : -1) * strip.clientWidth * .7 });
     }));
   }
-  current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   const resolve = createRouteResolver(graph);
   const works = new Map(graph.works.map(work => [work.work_id, work]));
   const lanes = new Map(graph.lanes.map(lane => [lane.lane_id, lane]));
@@ -350,6 +380,7 @@ export function mountMap(root, graph, initialWork = null) {
     board.append(rail);
   }
 
+  const approachByColumn = new Map();
   graph.lanes.forEach((lane, laneIndex) => {
     const number = laneIndex + 1;
     const label = element(doc, 'h2', 'lane-label', lane.label_ja);
@@ -371,11 +402,24 @@ export function mountMap(root, graph, initialWork = null) {
       const junction = junctions.has(id);
       const split = outgoing.get(id).length > 1;
       const level = ranks.get(id);
+      const count = incoming.get(id).length;
+      if (count >= 3) {
+        const extra = 12 * (count - 1);
+        const column = graph.stages ? level + 1 : level;
+        approachByColumn.set(column, Math.max(extra, approachByColumn.get(column) || 0));
+        button.style.setProperty('--approach', extra + 'px');
+        button.setAttribute('data-dense', 'true');
+      }
       const wide = !mainLane && junction && level === last && incoming.get(id).every(source => ranks.get(source) === level - 1)
         && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
       if (wide) button.setAttribute('data-wide', 'true');
-      const meta = [work.year, work.release_label, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
+      const upcoming = work.release_label === '公開予定';
+      if (upcoming) {
+        button.setAttribute('data-upcoming', 'true');
+        button.append(element(doc, 'span', 'release-badge', '米国 ' + work.year + '年公開予定'));
+      }
+      const meta = [!upcoming && work.year, !upcoming && work.release_label, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
       button.append(element(doc, 'span', 'work-title', work.title_ja), element(doc, 'span', 'work-meta', meta));
       if (graph.stages && isolated) button.append(element(doc, 'span', 'work-caution', '接続確認中'));
       if (cautions.has(id)) button.append(element(doc, 'span', 'work-caution', cautions.get(id)));
@@ -414,13 +458,16 @@ export function mountMap(root, graph, initialWork = null) {
       path.setAttribute('data-main-route', 'true');
     }
     path.style.setProperty('--route', laneColors.get(laneByWork.get(edge.source_work_id)));
-    if (isProvisional(relations.get(edge.relation_id))) path.setAttribute('data-review', 'legacy_seed');
+    if (edge.kind === 'preview') {
+      buttons.get(edge.target_work_id).append(element(doc, 'span', 'preview-label', '紫の破線は仮接続'));
+    } else if (isProvisional(relations.get(edge.relation_id))) path.setAttribute('data-review', 'legacy_seed');
     path.setAttribute('marker-end', 'url(#pilot-map-arrow)');
     paths.set(edge.edge_id, path);
     lines.append(path);
   }
 
   const legend = element(doc, 'div', 'map-legend');
+  if (graph.previews?.length) legend.append(element(doc, 'span', 'legend-preview', '紫の破線は公開前の仮接続'));
   const direction = element(doc, 'span', 'map-direction');
   if (graph.edges.some(e => e.kind === 'sequel')) legend.append(element(doc, 'span', 'legend-sequel', kinds.sequel));
   if (graph.edges.some(e => e.kind === 'crossover')) legend.append(element(doc, 'span', 'legend-crossover', kinds.crossover));
@@ -447,7 +494,9 @@ export function mountMap(root, graph, initialWork = null) {
   const steps = element(doc, 'section', 'step-bar');
   steps.setAttribute('aria-label', '選択した作品のつながり');
   steps.hidden = true;
-  shell.append(controls, steps, frame);
+  const dock = element(doc, 'div', 'map-dock');
+  dock.append(steps, controls);
+  shell.append(frame, dock);
   const smaller = element(doc, 'button', 'map-zoom-out', '−');
   const larger = element(doc, 'button', 'map-zoom-in', '＋');
   const full = element(doc, 'button', 'map-fullscreen', '全画面');
@@ -571,7 +620,8 @@ export function mountMap(root, graph, initialWork = null) {
     note.setAttribute('data-fact-id', row.id);
     return note;
   });
-  const search = graph.search ? [searchPanel(doc, graph.search)] : [];
+  const header = doc.querySelector?.('.page-heading');
+  const search = graph.search ? [searchPanel(doc, graph.search, header)] : [];
   const milestones = graph.milestones?.length ? element(doc, 'nav', 'milestones') : null;
   if (milestones) {
     milestones.setAttribute('aria-label', 'MCUの主な合流点');
@@ -587,10 +637,25 @@ export function mountMap(root, graph, initialWork = null) {
     }
   }
   const watch = graph.search && mountWatch({
-    doc, shell, controls, frame, buttons, catalogue: graph.search, element, steps, select,
+    doc, shell, controls: header || controls, frame, buttons, catalogue: graph.search, element, steps, select,
   });
   const closeMenu = phoneMenu(doc, shell, watch, fit, reset, milestones);
-  root.replaceChildren(...search, ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
+  if (header && search.length) {
+    header.append(...search);
+    header.setAttribute('data-focus', 'true');
+    const heading = header.querySelector?.('h1');
+    if (heading) {
+      heading.setAttribute('aria-label', heading.textContent);
+      heading.textContent = 'MARVEL STORY MAP';
+    }
+  }
+  root.replaceChildren(...(header ? [] : search), ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
+  current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  const hint = header?.querySelector?.('p');
+  if (hint) legend.append(hint);
+  frame.addEventListener('click', event => {
+    if (event.detail && !event.defaultPrevented && event.target === frame && !dragged && Number.isFinite(event.clientX)) select(null);
+  });
   let drag = null;
   let dragged = false;
   board.addEventListener('pointerdown', event => {
@@ -628,8 +693,12 @@ export function mountMap(root, graph, initialWork = null) {
       pinch = null;
       const tracks = vertical ? graph.lanes.length : last + (graph.stages ? 1 : 0);
       const minimum = !vertical ? '7.5rem' : graph.lanes.length > 4 ? '4.25rem' : '0';
-      board.style.setProperty('grid-template-columns',
-        `repeat(${tracks}, minmax(${minimum}, 1fr))`);
+      const columns = Array.from({length:tracks}, (_, i) => {
+        const space = !vertical && approachByColumn.get(i + 1);
+        return space ? `minmax(calc(7.5rem + ${space}px), 1fr)` : `minmax(${minimum}, 1fr)`;
+      });
+      board.style.setProperty('grid-template-columns', columns.join(' '));
+      board.style.setProperty('--extra', [...approachByColumn.values()].reduce((a,b) => a+b, 0) + 'px');
       board.style.setProperty('--lanes', String(graph.lanes.length));
       board.setAttribute('data-many-lanes', String(graph.lanes.length > 4));
       board.style.setProperty('--stages', String(last));
@@ -657,9 +726,12 @@ export function mountMap(root, graph, initialWork = null) {
       height = outer.height;
       const screen = doc.defaultView.innerHeight || height;
       const top = viewport.top + (doc.fullscreenElement === shell ? 0 : doc.defaultView.scrollY || 0);
-      const room = Math.floor(vertical ? screen * .75 : Math.max(120, screen - top - 12));
-      frame.style.setProperty('max-height', vertical ? '' : room + 'px');
-      minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, room / height);
+      const footer = dock.offsetHeight || Math.max(controls.offsetHeight || 0, steps.hidden ? 0 : steps.offsetHeight || 0);
+      const room = Math.floor(Math.max(120, screen - top - footer - 12));
+      frame.style.setProperty('height', room + 'px');
+      frame.style.setProperty('max-height', room + 'px');
+      const fitHeight = vertical ? Math.min(room, screen * .75) : room;
+      minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, fitHeight / height);
     }
     const overflow = frame.scrollWidth > frame.clientWidth;
     frame.setAttribute('tabindex', overflow ? '0' : '-1');
@@ -669,6 +741,7 @@ export function mountMap(root, graph, initialWork = null) {
       : '右へたどる →';
     if (!outer.width || !outer.height) return;
     lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
+    const usedTracks = [];
     const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
     for (const edge of graph.edges) {
       const sources = incoming.get(edge.target_work_id);
@@ -676,7 +749,7 @@ export function mountMap(root, graph, initialWork = null) {
       const source = boxes.get(edge.source_work_id);
       const target = boxes.get(edge.target_work_id);
       const obstacles = mainLane ? [...boxes.values()].filter(box => box !== source && box !== target) : [];
-      const d = edgePath(source, target, outer, vertical, fraction, obstacles);
+      const d = edgePath(source, target, outer, vertical, fraction, obstacles, usedTracks);
       paths.get(edge.edge_id).setAttribute('d', d);
     }
     zoom(fitted ? minimum : scale);
@@ -728,6 +801,15 @@ export function mountMap(root, graph, initialWork = null) {
       status.textContent = `${works.get(id).title_ja}を選択。たどれる線は${route.edgeIds.length}本です。`;
       panel.removeAttribute('hidden');
       appendReasons(doc, panel, id, route, graph, works, lanes, relations);
+      doc.defaultView.requestAnimationFrame?.(() => {
+        if (selected !== id) return;
+        draw();
+        const card = buttons.get(id).getBoundingClientRect();
+        const bounds = frame.getBoundingClientRect();
+        if (card.bottom > bounds.bottom - 20 || card.top < bounds.top + 20) {
+          frame.scrollTop += card.top + card.height / 2 - bounds.top - frame.clientHeight * .62;
+        }
+      });
     }
   }
 
@@ -742,7 +824,7 @@ export function mountMap(root, graph, initialWork = null) {
   const observer = new doc.defaultView.ResizeObserver(draw);
   observer.observe(board);
   observer.observe(frame);
-  for (const node of [...search, ...notes, milestones, controls, steps, doc.querySelector?.('.page-heading')]) {
+  for (const node of [...search, ...notes, milestones, controls, steps, dock, header]) {
     if (node) observer.observe(node);
   }
   doc.defaultView.addEventListener?.('resize', draw);
@@ -752,7 +834,9 @@ export function mountMap(root, graph, initialWork = null) {
 
 async function start(root) {
   try {
-    const response = await fetch(new URL(root.getAttribute('data-graph'), import.meta.url));
+    const url = new URL(root.getAttribute('data-graph'), import.meta.url);
+    url.search = new URL(import.meta.url).search;
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     mountMap(root, await response.json(), new URL(location.href).searchParams.get('work'));
   } catch (error) {
