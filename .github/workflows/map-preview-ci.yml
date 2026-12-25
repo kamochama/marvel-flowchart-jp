@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'data/map_pilot/**'
+      - 'data/library/**'
+      - 'data/content_audit/reviews.csv'
+      - 'data/derived/work_edges_all.csv'
+      - 'data/derived/work_pair_reasons.csv'
+      - 'scripts/library_v5/**'
       - 'scripts/map_pilot/**'
       - 'tests/map_pilot/**'
       - 'views/map_pilot/**'
