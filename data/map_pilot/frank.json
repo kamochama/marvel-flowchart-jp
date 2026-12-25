@@ -1,7 +1,8 @@
 {
   "lanes": [
     {"lane_id": "matt", "label_ja": "デアデビル", "work_ids": ["daredevil-s1-2015", "daredevil-s2-2016"]},
-    {"lane_id": "frank", "label_ja": "パニッシャー", "work_ids": ["the-punisher-s1-2017", "the-punisher-s2-2019"]}
+    {"lane_id": "frank", "label_ja": "パニッシャー", "work_ids": ["the-punisher-s1-2017", "the-punisher-s2-2019"]},
+    {"lane_id": "reunion", "label_ja": "マットとの再会", "work_ids": ["daredevil-born-again-s1-2025"]}
   ],
   "sequels": [
     {"fact_id": "work-relation-daredevil-s1-2015-daredevil-s2-2016-sequel", "explanation_ja": "フランクが登場する第2シーズンへ。"},
@@ -9,6 +10,9 @@
   ],
   "links": [
     {"source": "daredevil-s2-2016", "target": "the-punisher-s1-2017", "fact_kind": "spinoff", "explanation_ja": "デアデビル第2シーズンで登場したフランクが、単独シリーズの主役になる。"}
+  ],
+  "character_links": [
+    {"source": "the-punisher-s2-2019", "target": "daredevil-born-again-s1-2025", "entities": ["entity-x-cacda9afb6"], "explanation_ja": "単独シリーズでフランクの過去を知り、再びマットと向き合う姿を追う。"}
   ],
   "crossovers": [],
   "comparisons": [],

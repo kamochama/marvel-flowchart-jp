@@ -36,6 +36,11 @@ def check_pending(reasons: dict, details: dict, backlog: dict) -> dict:
 
 
 def matches(reason, relation):
+    if relation["kind"] == "character_link":
+        refs = relation["fact_refs"]
+        return (reason["reason_kind"] == "shared_entity" and len(refs) == 2
+                and all(ref["fact_table"] == "appearances.csv" and ref["role"] == reason["entity_id"] for ref in refs)
+                and {ref["fact_id"] for ref in refs} == set(reason["support_fact_ids"].split("|")))
     refs = {ref["fact_table"]: ref["fact_id"] for ref in relation["fact_refs"]}
     if set(reason["support_fact_ids"].split("|")) != set(refs.values()):
         return False
@@ -54,11 +59,61 @@ def matches(reason, relation):
 def supports(relation):
     events = relation.get("credit_events", {})
     refs = relation["fact_refs"]
+    if relation["kind"] == "character_link":
+        for entity in sorted({ref["role"] for ref in refs}):
+            yield dict(relation, fact_refs=[ref for ref in refs if ref["role"] == entity])
+        return
     base = [ref for ref in refs if ref["role"] not in events]
     if base or not events:
         yield dict(relation, fact_refs=base)
     for event, crossing in events.items():
         yield dict(crossing, kind="crossover", fact_refs=[ref for ref in refs if ref["role"] == event])
+
+
+def check_character_routes(root, reasons, details, by_pair):
+    """Check prewatch reachability without treating an existing path as identity evidence."""
+    holds = read_table(root / "data/map_pilot/character_holds.csv", "reason_id")
+    routes = defaultdict(set)
+    for (source, target), pair in by_pair.items():
+        if pair["maps"]:
+            routes[source].add(target)
+    reachable = {}
+    counts = Counter()
+    issues = []
+    for key, reason in reasons.items():
+        if reason["reason_kind"] != "shared_entity":
+            continue
+        source, target = endpoints(reason)
+        if source not in reachable:
+            seen, todo = set(), [source]
+            while todo:
+                work = todo.pop()
+                if work not in seen:
+                    seen.add(work)
+                    todo.extend(routes[work] - seen)
+            reachable[source] = seen
+        detail = details[key]
+        if detail["state"] != "pending":
+            result = detail["state"]
+        elif target in routes[source]:
+            result = "other_reason"
+        elif target in reachable[source]:
+            result = "indirect"
+        else:
+            hold = holds.pop(key, None)
+            if (not hold or not hold["note_ja"].strip()
+                    or hold["verification_statuses"] != reason["verification_statuses"]):
+                issues.append(f"review disconnected character: {key}")
+                continue
+            result = "held"
+            detail["note_ja"] = hold["note_ja"]
+        detail["route_check"] = result
+        counts[result] += 1
+    if holds:
+        issues.append(f"stale character hold: {sorted(holds)}")
+    if issues:
+        raise ValueError("\n".join(issues))
+    return dict(counts)
 
 
 def compare_maps(root: Path, maps: dict) -> dict:
@@ -118,6 +173,7 @@ def compare_maps(root: Path, maps: dict) -> dict:
     backlog = read_table(root / "data/map_pilot/pending_connections.csv", "reason_id")
     tracked = check_pending(reasons, details, backlog)
     summary = {
+        "character_routes": check_character_routes(root, reasons, details, by_pair),
         "pending_connections": tracked,
         "works": len(works), "works_on_maps": sum(bool(value) for value in works.values()),
         "pairs": len(pairs), "pairs_on_maps": sum(bool(row["maps"]) for row in pairs.values()),

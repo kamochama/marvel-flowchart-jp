@@ -4,7 +4,9 @@
     {"lane_id": "clint", "label_ja": "クリントとマヤ", "work_ids": ["avengers-endgame-2019", "hawkeye-2021", "echo-2024"]},
     {"lane_id": "matt", "label_ja": "ボーン・アゲイン", "work_ids": ["daredevil-born-again-s1-2025", "daredevil-born-again-s2-2026", "daredevil-born-again-s3-tba"]},
     {"lane_id": "jen", "label_ja": "ジェニファー", "work_ids": ["she-hulk-attorney-at-law-2022"]},
-    {"lane_id": "frank", "label_ja": "パニッシャー", "work_ids": ["the-punisher-one-last-kill-2026-05-12"]}
+    {"lane_id": "frank", "label_ja": "パニッシャー", "work_ids": ["the-punisher-one-last-kill-2026-05-12"]},
+    {"lane_id": "hells", "label_ja": "マットとフィスク", "work_ids": ["daredevil-s3-2018"]},
+    {"lane_id": "yelena", "label_ja": "イェレナ", "work_ids": ["thunderbolts-new-avengers-2025"]}
   ],
   "sequels": [
     {"fact_id": "work-relation-daredevil-born-again-s1-2025-daredevil-born-again-s2-2026-sequel", "explanation_ja": "マットとフィスクの物語は第2シーズンへ。"},
@@ -17,6 +19,13 @@
     {"source": "echo-2024", "target": "daredevil-born-again-s1-2025", "fact_kind": "story_link", "explanation_ja": "マヤの物語からフィスクの動きを追う参考。"},
     {"source": "she-hulk-attorney-at-law-2022", "target": "daredevil-born-again-s1-2025", "fact_kind": "story_link", "explanation_ja": "ジェニファーの物語にも登場するマットを知る参考。"},
     {"source": "daredevil-born-again-s2-2026", "target": "the-punisher-one-last-kill-2026-05-12", "fact_kind": "crossover", "explanation_ja": "同じ街を舞台に、フランクに注目する道。"}
+  ],
+  "character_links": [
+    {"source": "black-widow-2021", "target": "hawkeye-2021", "entities": ["entity-x-3cfb930336"], "explanation_ja": "ナターシャの死をめぐり、妹イェレナがクリントを追う。"},
+    {"source": "hawkeye-2021", "target": "thunderbolts-new-avengers-2025", "entities": ["entity-x-3cfb930336"], "explanation_ja": "クリントと向き合った後、イェレナが新たな仲間と出会う。"},
+    {"source": "avengers-endgame-2019", "target": "she-hulk-attorney-at-law-2022", "entities": ["entity-x-50a34df778"], "explanation_ja": "自分の力と折り合いをつけたブルースが、いとこのジェニファーを指導する。"},
+    {"source": "daredevil-s3-2018", "target": "hawkeye-2021", "entities": ["entity-x-b42511d738"], "explanation_ja": "マットと対立したフィスクが、マヤやクリントの物語にも姿を見せる。"},
+    {"source": "daredevil-s3-2018", "target": "she-hulk-attorney-at-law-2022", "entities": ["entity-x-97f9d29354"], "explanation_ja": "ニューヨークで戦ってきた弁護士マットが、ジェニファーと出会う。"}
   ],
   "crossovers": [],
   "comparisons": [

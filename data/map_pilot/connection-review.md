@@ -27,3 +27,21 @@ PR #126 時点の未判定25件を確認した。18件を線の根拠に使い�
 - 『ドゥームズデイ』への5件。[関連作品の案内](https://marvel.disney.co.jp/movie/news/20260729_01)にあるクアントマニア、ブレイブ・ニュー・ワールド、シャン・チーについては、物語上の直接の前提を確認できていない。デッドプール＆ウルヴァリンのX-MEN再訪や、マーベルズの別次元描写から同一人物の合流も推定しない。
 - ガーディアンズからキャプテン・マーベルへの線は、[若い頃のコラス](https://d23.com/qa-jude-law-plays-starforce-commander-marvel-studios/)を公開順で前史と誤解しやすいため採用しない。
 - ウルトロンからエージェント・オブ・シールドへの線は、[ABCの説明](https://abc.com/news/b9186d7e-ee7e-4b76-93bc-a13e98d269c3/category/1138628)がドラマから映画への布石を扱うため、逆向きの視聴順には使わない。
+
+## 人物をたどる線
+
+PR #127 時点の未判定394件のうち、14件を11本の線に採用した。残る380件は人物の同一性を未検証のまま維持する。124件は別の理由で同じ作品間に線があり、232件は途中の作品を経由できる。経路のない24件は[保留理由](character_holds.csv)を記録した。以前から比較用の1件を含めると共有理由は395件。
+
+地図で作品を選ぶと、その作品に入る人物線を同じ人物に限ってさかのぼる。イェレナを追ってホークアイに着いたとき、そこからフィスクの線には移らない。完全な予習リストでは全経路をたどる。到達性はこの予習リストの通常線に基づく。途中で人物が替わる経路も含むため、人物の連続性を保証する数ではない。
+
+| 接点 | 調査資料 |
+| --- | --- |
+| アベンジャーズからソーの第2作、ウィンター・ソルジャーへ | [Disney+の作品紹介](https://www.disneyplus.com/explore/articles/marvel-movies-in-order)。ソーとロキ、スティーブとナターシャのそれぞれの組を追う。 |
+| ウルトロンからバトルロイヤルへ、エンドゲームからラブ＆サンダーへ | [ソーとハルクの再会](https://d23.com/everything-you-should-know-about-thor-and-his-friends-from-work-in-thor-ragnarok/)、[ソーの旅路](https://d23.com/everything-you-need-to-know-about-thor-love-thunder/) |
+| エンドゲームからシー・ハルクへ | [ブルースの変化](https://d23.com/how-bruce-banner-and-hulk-were-merged-for-avengers-endgame/)、[ジェニファーの指導役](https://d23.com/meet-the-characters-of-disneys-she-hulk-attorney-at-law/) |
+| ブラック・ウィドウからホークアイを経てサンダーボルツ*へ | [イェレナの初登場作](https://press.disneyplus.com/media-kits/black-widow)、[第6話の出演](https://press.disneyplus.com/disney-plus/hawkeye/ep-6)、[チームの顔ぶれ](https://movies.disney.com/thunderbolts) |
+| 旧デアデビル第3シーズンからホークアイとシー・ハルクへ | [旧作予告](https://www.youtube.com/watch?v=n83s6NO1NE0)、[フィスク](https://press.disneyplus.com/disney-plus/hawkeye/ep-6)、[マット](https://press.disneyplus.com/disney-plus/she-hulk-attorney-at-law/8) |
+| パニッシャー第2シーズンからボーン・アゲインへ | [フランクの単独作](https://www.disneyplus.com/browse/entity-bbe154ae-af21-49dd-8129-90077e61c991)、[再登場](https://thewaltdisneycompany.com/news/daredevil-born-again/) |
+| ワンダヴィジョンからマーベルズへ | [モニカの人物紹介](https://d23.com/meet-the-characters-of-marvel-studios-the-marvels/) |
+
+各線は編集上の提案で、旧登録の出演を出典確認済みには変更していない。世界間移動や直接の続編を示すものでもない。

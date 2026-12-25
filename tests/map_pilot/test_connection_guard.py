@@ -77,3 +77,23 @@ class ConnectionGuardTests(unittest.TestCase):
         relation["fact_refs"] = [ref for ref in relation["fact_refs"] if ref["role"] != event]
         with self.assertRaisesRegex(ValueError, "untracked connection: .*" + event):
             compare_maps(ROOT, dict(self.maps, sony=sony))
+
+    def test_shared_characters_are_audited_without_turning_every_pair_into_a_line(self):
+        report = compare_maps(ROOT, self.maps)
+        for source, target in (("black-widow-2021", "hawkeye-2021"),
+                               ("hawkeye-2021", "thunderbolts-new-avengers-2025"),
+                               ("wandavision-2021", "the-marvels-2023")):
+            pair = report["pairs"][f"edge-{source}-{target}"]
+            self.assertTrue(pair["maps"])
+            self.assertEqual([report["reasons"][rid]["state"] for rid in pair["reasons"]], ["mapped"])
+        shared = [r for r in report["reasons"].values() if r["kind"] == "shared_entity"]
+        self.assertTrue(all(r["state"] != "pending" or r.get("route_check") for r in shared))
+        shortcut = report["pairs"]["edge-black-widow-2021-thunderbolts-new-avengers-2025"]
+        self.assertFalse(shortcut["maps"])
+        self.assertEqual(report["reasons"][shortcut["reasons"][0]]["route_check"], "indirect")
+
+    def test_newly_disconnected_character_requires_review(self):
+        marvels = copy.deepcopy(self.maps["marvels"])
+        marvels["edges"] = [e for e in marvels["edges"] if e["source_work_id"] != "wandavision-2021"]
+        with self.assertRaisesRegex(ValueError, "review disconnected character: .*wandavision-2021-the-marvels"):
+            compare_maps(ROOT, dict(self.maps, marvels=marvels))
