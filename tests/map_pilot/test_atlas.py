@@ -20,6 +20,42 @@ class AtlasTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.out = self.root / "atlas"
 
+    def test_cross_category_connections_keep_their_meaning(self):
+        build.build_atlas(ROOT, self.out)
+        edges = {edge["edge_id"]: edge for edge in read_json(self.out / "atlas.json")["edges"]}
+        for edge_id in (
+            "story:avengers-age-of-ultron-2015:wandavision-2021",
+            "story:avengers-infinity-war-2018:wandavision-2021",
+            "story:avengers-endgame-2019:wandavision-2021",
+            "lore:captain-america-civil-war-2016:wandavision-2021",
+            "assembly:doctor-strange-2016:avengers-infinity-war-2018",
+            "story:doctor-strange-2016:thor-ragnarok-2017",
+            "story:thor-the-dark-world-2013:guardians-of-the-galaxy-2014",
+            "lore:spider-man-far-from-home-2019:secret-invasion-2023",
+        ):
+            self.assertIn(edge_id, edges)
+        variant = edges["callback:inhumans-2017:doctor-strange-in-the-multiverse-of-madness-2022"]
+        self.assertIn("別世界", variant["explanation_ja"])
+        for film in ("the-avengers-2012", "thor-the-dark-world-2013", "captain-america-the-winter-soldier-2014",
+                     "captain-america-civil-war-2016"):
+            self.assertIn(f"lore:{film}:agents-of-s-h-i-e-l-d-20132020", edges)
+        self.assertFalse(any(e["relation_id"].endswith("-promotion") for e in edges.values()))
+
+    def test_credit_scenes_share_one_arrow_without_losing_the_return_trip(self):
+        build.build_atlas(ROOT, self.out)
+        atlas = read_json(self.out / "atlas.json")
+        report = read_json(self.out / "coverage.json")
+        for source, target, count in (
+            ("venom-let-there-be-carnage-2021", "spider-man-no-way-home-2021", 2),
+            ("spider-man-homecoming-2017", "morbius-2022", 1),
+            ("thunderbolts-new-avengers-2025", "the-fantastic-four-first-steps-2025", 1),
+        ):
+            edge, = [e for e in atlas["edges"] if (e["source_work_id"], e["target_work_id"]) == (source, target)]
+            self.assertEqual(edge["kind"], "bridge")
+            ids = report["pairs"][f"edge-{source}-{target}"]["reasons"]
+            transitions = [report["reasons"][i] for i in ids if report["reasons"][i]["kind"] == "multiverse_transition"]
+            self.assertEqual([item["state"] for item in transitions], ["mapped"] * count)
+
     def test_linked_maps_preserve_review_state_and_deterministic_databases(self):
         build.build_atlas(ROOT, self.out)
         second = self.root / "second"
@@ -141,8 +177,10 @@ class AtlasTests(unittest.TestCase):
             graph = read_json(self.out / f"{slug}.json")
             callbacks = [r for r in graph["relations"] if r["kind"] == "callback"]
             if slug != "tva":
-                self.assertEqual({r["source_work_id"] for r in callbacks},
-                                 {"blade-trinity-2004", "elektra-2005", "fantastic-four-rise-of-the-silver-surfer-2007"})
+                expected = {"blade-trinity-2004", "elektra-2005", "fantastic-four-rise-of-the-silver-surfer-2007"}
+                if slug == "atlas":
+                    expected.add("inhumans-2017")
+                self.assertEqual({r["source_work_id"] for r in callbacks}, expected)
             callback, = [r for r in callbacks if r["source_work_id"] == "blade-trinity-2004"]
             self.assertEqual(callback["source_work_id"], "blade-trinity-2004")
             self.assertEqual(callback["target_work_id"], "deadpool-wolverine-2024")
@@ -223,7 +261,7 @@ class AtlasTests(unittest.TestCase):
             with (ROOT / "data" / filename).open(encoding="utf-8-sig", newline="") as stream:
                 self.assertEqual(set(report[section]), {row[key] for row in csv.DictReader(stream)})
         self.assertEqual(report["works"]["iron-man-2008"], ["avengers", "founders"])
-        self.assertEqual(report["works"]["spider-man-homecoming-2017"], ["spider_man", "mcu"])
+        self.assertEqual(report["works"]["spider-man-homecoming-2017"], ["spider_man", "mcu", "sony"])
         self.assertEqual(report["pairs"]["edge-thor-2011-the-avengers-2012"]["maps"], ["avengers", "mcu"])
         self.assertEqual(report["works"]["iron-man-3-2013"], ["founders", "shorts"])
         self.assertEqual(report["works"]["guardians-of-the-galaxy-2014"], ["space"])

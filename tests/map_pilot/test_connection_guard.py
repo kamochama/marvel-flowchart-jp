@@ -1,4 +1,5 @@
 """Regression tests spanning canonical facts, the graph projection and the map."""
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -67,3 +68,12 @@ class ConnectionGuardTests(unittest.TestCase):
         explicit = [r for r in rows.values() if r["reason_kind"] == "explicit_relation"]
         self.assertCountEqual([(r["relation_id"], (r["source_work_id"], r["target_work_id"])) for r in explicit],
                               list(active.items()))
+
+    def test_return_cannot_disappear_behind_arrival_on_the_same_arrow(self):
+        sony = copy.deepcopy(self.maps["sony"])
+        event = "event-nwh-eddie-brock-ssu-return"
+        relation, = [r for r in sony["relations"] if event in r.get("credit_events", {})]
+        del relation["credit_events"][event]
+        relation["fact_refs"] = [ref for ref in relation["fact_refs"] if ref["role"] != event]
+        with self.assertRaisesRegex(ValueError, "untracked connection: .*" + event):
+            compare_maps(ROOT, dict(self.maps, sony=sony))

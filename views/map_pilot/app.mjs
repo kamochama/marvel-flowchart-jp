@@ -33,7 +33,7 @@ function mapLayout(graph) {
     }
     return ranks.get(id);
   }
-  const last = Math.max(...graph.works.map(work => rank(work.work_id)));
+  for (const work of graph.works) rank(work.work_id);
   // Keep a terminal side story out of a longer sibling's approach to a junction.
   for (const [id, next] of outgoing) {
     if (!next.length && incoming.get(id).length === 1) {
@@ -47,7 +47,17 @@ function mapLayout(graph) {
     const next = outgoing.get(id);
     if (next.length) ranks.set(id, Math.min(...next.map(rank)) - 1);
   }
-  return { ranks, incoming, outgoing, last };
+  // Independent films in one lane can feed the same junction. Give each a
+  // slot and move downstream cards with it, without adding story edges.
+  const laneOf = new Map(graph.lanes.flatMap(lane => lane.work_ids.map(id => [id, lane.lane_id])));
+  const occupied = new Map();
+  for (const id of [...ranks.keys()].sort((a, b) => rank(a) - rank(b))) {
+    const lane = laneOf.get(id);
+    const slot = Math.max(rank(id), (occupied.get(lane) || 0) + 1, ...incoming.get(id).map(prev => rank(prev) + 1));
+    ranks.set(id, slot);
+    occupied.set(lane, slot);
+  }
+  return { ranks, incoming, outgoing, last: Math.max(...ranks.values()) };
 }
 
 function isProvisional(relation) {
@@ -748,7 +758,7 @@ export function mountMap(root, graph, initialWork = null) {
       const fraction = (sources.indexOf(edge.source_work_id) + 1) / (sources.length + 1);
       const source = boxes.get(edge.source_work_id);
       const target = boxes.get(edge.target_work_id);
-      const obstacles = mainLane ? [...boxes.values()].filter(box => box !== source && box !== target) : [];
+      const obstacles = [...boxes.values()].filter(box => box !== source && box !== target);
       const d = edgePath(source, target, outer, vertical, fraction, obstacles, usedTracks);
       paths.get(edge.edge_id).setAttribute('d', d);
     }

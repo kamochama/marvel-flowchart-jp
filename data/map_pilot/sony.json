@@ -1,6 +1,6 @@
 {
   "lanes": [
-    {"lane_id": "peter", "label_ja": "MCUのスパイダーマン", "work_ids": ["spider-man-no-way-home-2021", "spider-man-brand-new-day-2026-07-31"]},
+    {"lane_id": "peter", "label_ja": "MCUのスパイダーマン", "work_ids": ["spider-man-homecoming-2017", "spider-man-no-way-home-2021", "spider-man-brand-new-day-2026-07-31"]},
     {"lane_id": "venom", "label_ja": "ヴェノム", "work_ids": ["venom-2018", "venom-let-there-be-carnage-2021", "venom-the-last-dance-2024"]},
     {"lane_id": "morbius", "label_ja": "モービウス", "work_ids": ["morbius-2022"]},
     {"lane_id": "web", "label_ja": "マダム・ウェブ", "work_ids": ["madame-web-2024"]},
@@ -16,5 +16,9 @@
   ],
   "crossovers": [],
   "comparisons": [],
-  "watch_guidance": []
+  "watch_guidance": [],
+  "credit_links": [
+    {"source": "spider-man-homecoming-2017", "target": "morbius-2022", "credit_scenes": [{"event": "event-morbius-adrian-toomes-ssu-arrival", "occurrence": "event-occurrence-morbius-adrian-toomes-ssu-arrival", "participant": "transition-participant-morbius-adrian-toomes", "appearance": "appearance-spider-man-homecoming-2017-entity-adrian-toomes-vulture"}], "explanation_ja": "ピーターと対決したトゥームスが『モービウス』のクレジット場面に現れる。"},
+    {"source": "venom-let-there-be-carnage-2021", "target": "spider-man-no-way-home-2021", "credit_scenes": [{"event": "event-ltbc-eddie-brock-earth616-arrival", "occurrence": "event-occurrence-ltbc-eddie-brock-earth616-arrival", "participant": "transition-participant-ltbc-eddie-brock", "appearance": "appearance-spider-man-no-way-home-2021-entity-eddie-brock-sony"}, {"event": "event-nwh-eddie-brock-ssu-return", "occurrence": "event-occurrence-nwh-eddie-brock-ssu-return", "participant": "transition-participant-nwh-eddie-brock-return", "appearance": "appearance-venom-let-there-be-carnage-2021-entity-eddie-brock-sony", "membership": "work-continuity-venom-let-there-be-carnage-2021-continuity-ssu"}], "explanation_ja": "『レット・ゼア・ビー・カーネイジ』で別世界へ移ったエディ。その帰還は『ノー・ウェイ・ホーム』のクレジット場面で描かれる。"}
+  ]
 }

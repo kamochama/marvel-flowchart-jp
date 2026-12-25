@@ -2,14 +2,19 @@
   "lanes": [
     {"lane_id": "peter", "label_ja": "ピーター", "work_ids": ["spider-man-no-way-home-2021"]},
     {"lane_id": "strange", "label_ja": "ストレンジ", "work_ids": ["doctor-strange-2016", "doctor-strange-in-the-multiverse-of-madness-2022"]},
-    {"lane_id": "wanda", "label_ja": "ワンダ", "work_ids": ["wandavision-2021"]}
+    {"lane_id": "wanda", "label_ja": "ワンダ", "work_ids": ["wandavision-2021"]},
+    {"lane_id": "team", "label_ja": "ストレンジの助力", "work_ids": ["thor-ragnarok-2017", "avengers-infinity-war-2018"]},
+    {"lane_id": "royal", "label_ja": "別世界のブラックボルト", "work_ids": ["inhumans-2017"]}
   ],
   "sequels": [
     {"fact_id": "work-relation-doctor-strange-2016-doctor-strange-in-the-multiverse-of-madness-2022-sequel", "explanation_ja": "ストレンジの単独作を続けて観る。"}
   ],
   "links": [
     {"source": "spider-man-no-way-home-2021", "target": "doctor-strange-in-the-multiverse-of-madness-2022", "fact_kind": "crossover", "bridge": true, "explanation_ja": "ピーターのためにストレンジが使った魔術の余波を追う。"},
-    {"source": "wandavision-2021", "target": "doctor-strange-in-the-multiverse-of-madness-2022", "fact_kind": "story_link", "explanation_ja": "ワンダが経験したことを知ると、彼女の行動の背景が分かる。"}
+    {"source": "wandavision-2021", "target": "doctor-strange-in-the-multiverse-of-madness-2022", "fact_kind": "story_link", "explanation_ja": "ワンダが経験したことを知ると、彼女の行動の背景が分かる。"},
+    {"source": "doctor-strange-2016", "target": "avengers-infinity-war-2018", "fact_kind": "crossover", "explanation_ja": "ストレンジがアイアンマンたちと合流し、タイタンでサノスに挑む。"},
+    {"source": "doctor-strange-2016", "target": "thor-ragnarok-2017", "fact_kind": "story_link", "explanation_ja": "ソーが父オーディンを捜す場面で、ストレンジが力を貸す。"},
+    {"source": "inhumans-2017", "target": "doctor-strange-in-the-multiverse-of-madness-2022", "fact_kind": "variant_callback", "explanation_ja": "同じ俳優が演じる別世界のブラックボルト。ドラマの本人が移動したという意味ではありません。"}
   ],
   "crossovers": [],
   "comparisons": [],

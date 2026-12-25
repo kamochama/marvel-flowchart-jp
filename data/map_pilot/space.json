@@ -2,7 +2,8 @@
   "lanes": [
     {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["avengers-infinity-war-2018", "avengers-endgame-2019"]},
     {"lane_id": "crew", "label_ja": "ガーディアンズ", "work_ids": ["guardians-of-the-galaxy-2014", "guardians-of-the-galaxy-vol-2-2017", "the-guardians-of-the-galaxy-holiday-special-2022", "guardians-of-the-galaxy-vol-3-2023"]},
-    {"lane_id": "groot", "label_ja": "グルートの短編", "work_ids": ["i-am-groot-s1-2022", "i-am-groot-s2-2023"]}
+    {"lane_id": "groot", "label_ja": "グルートの短編", "work_ids": ["i-am-groot-s1-2022", "i-am-groot-s2-2023"]},
+    {"lane_id": "asgard", "label_ja": "アスガルド", "work_ids": ["thor-the-dark-world-2013"]}
   ],
   "sequels": [
     {"fact_id": "work-relation-guardians-of-the-galaxy-2014-guardians-of-the-galaxy-vol-2-2017-sequel", "explanation_ja": "仲間になったガーディアンズを引き続き追う。"},
@@ -13,7 +14,8 @@
     {"source": "guardians-of-the-galaxy-vol-2-2017", "target": "the-guardians-of-the-galaxy-holiday-special-2022", "fact_kind": "story_link", "explanation_ja": "ガーディアンズの仲間たちの特別な休日へ。"},
     {"source": "the-guardians-of-the-galaxy-holiday-special-2022", "target": "guardians-of-the-galaxy-vol-3-2023", "fact_kind": "lead_in", "explanation_ja": "ホリデー特番からチームの第3作へ。"},
     {"source": "guardians-of-the-galaxy-vol-2-2017", "target": "i-am-groot-s1-2022", "fact_kind": "story_link", "side_story": true, "explanation_ja": "ベビー・グルートに注目した短編。視聴の寄り道で、出来事の前後は示しません。"},
-    {"source": "i-am-groot-s1-2022", "target": "i-am-groot-s2-2023", "fact_kind": "sequel", "explanation_ja": "グルートの冒険が第2シーズンへ続く。"}
+    {"source": "i-am-groot-s1-2022", "target": "i-am-groot-s2-2023", "fact_kind": "sequel", "explanation_ja": "グルートの冒険が第2シーズンへ続く。"},
+    {"source": "thor-the-dark-world-2013", "target": "guardians-of-the-galaxy-2014", "fact_kind": "story_link", "explanation_ja": "アスガルドからエーテルを託されたコレクターを、ガーディアンズも訪ねる。"}
   ],
   "crossovers": [],
   "comparisons": [],

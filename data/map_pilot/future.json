@@ -11,14 +11,19 @@
     {"source": "spider-man-brand-new-day-2026-07-31", "target": "avengers-secret-wars-2027-12-17", "explanation_ja": "公開前の仮接続。予習候補として表示しています。物語のつながりや登場人物は未確認です。"}
   ],
   "links": [
-    {"source": "thunderbolts-new-avengers-2025", "target": "the-fantastic-four-first-steps-2025", "fact_kind": "crossover", "bridge": true, "explanation_ja": "『サンダーボルツ*』のクレジット場面に登場する船を手がかりにたどる。乗船者や本編の時間順は示しません。"},
+    {"source": "thunderbolts-new-avengers-2025", "target": "the-fantastic-four-first-steps-2025", "fact_kind": "crossover", "bridge": true, "explanation_ja": "『サンダーボルツ*』のクレジット場面に登場する船を手がかりにたどる。乗船者や本編の時間順は示しません。", "credit_scenes": [{"event": "event-thunderbolts-f4-excelsior-arrival", "occurrence": "event-occurrence-thunderbolts-f4-excelsior-arrival", "participant": "transition-participant-thunderbolts-f4-excelsior", "membership": "work-continuity-the-fantastic-four-first-steps-2025-continuity-earth-828"}]},
     {"source": "thunderbolts-new-avengers-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "explanation_ja": "公式が『ドゥームズデイ』につながる作品として案内。"},
     {"source": "the-fantastic-four-first-steps-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "bridge": true, "explanation_ja": "作品同士の橋渡し。具体的な世界間移動や劇中時間は含めていません。"},
     {"source": "avengers-doomsday-2026-12-18", "target": "avengers-secret-wars-2027-12-17", "fact_kind": "story_link", "explanation_ja": "発表時に案内されていた次のアベンジャーズ作品。"}
   ],
   "crossovers": [],
   "comparisons": [
-    {"fact_table": "work_relations.csv", "fact_id": "work-relation-avengers-endgame-2019-avengers-doomsday-2026-12-18-story-link", "note_ja": "再上映の案内。直接前日譚を示す線には用いない。"}
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-avengers-endgame-2019-avengers-doomsday-2026-12-18-story-link", "note_ja": "再上映の案内。直接前日譚を示す線には用いない。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-ant-man-and-the-wasp-quantumania-2023-avengers-doomsday-2026-12-18-promotion", "note_ja": "公式の関連作掲載だけでは量子世界での出来事が直接の前提とは言えない。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-captain-america-brave-new-world-2025-avengers-doomsday-2026-12-18-promotion", "note_ja": "関連作の案内とサムの出演だけでは、この映画の事件の続きとは言えない。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-shang-chi-and-the-legend-of-the-ten-rings-2021-avengers-doomsday-2026-12-18-promotion", "note_ja": "関連作の案内だけではテン・リングスの物語が直接つながるとは言えない。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-deadpool-wolverine-2024-avengers-doomsday-2026-12-18-crossover", "note_ja": "制作側のX-MEN再訪への言及は、同じ二人の移動を裏づけない。"},
+    {"fact_table": "work_relations.csv", "fact_id": "work-relation-the-marvels-2023-avengers-doomsday-2026-12-18-story-link", "note_ja": "モニカが出会ったビーストと次作の登場人物が同一か特定できない。"}
   ],
   "watch_guidance": [
     {"target_work_id": "avengers-doomsday-2026-12-18", "lane_id": "endgame", "role": "optional_context", "note_ja": "公式には『エンドゲーム』の再上映も案内されました。"}

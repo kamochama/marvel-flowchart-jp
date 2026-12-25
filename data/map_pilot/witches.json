@@ -1,11 +1,17 @@
 {
   "lanes": [
-    {"lane_id": "witch", "label_ja": "ワンダから始まる三部作", "work_ids": ["wandavision-2021", "agatha-all-along-2024", "visionquest-2026-10-14"]}
+    {"lane_id": "witch", "label_ja": "ワンダから始まる三部作", "work_ids": ["wandavision-2021", "agatha-all-along-2024", "visionquest-2026-10-14"]},
+    {"lane_id": "team", "label_ja": "ワンダとヴィジョンの前史", "work_ids": ["avengers-age-of-ultron-2015", "captain-america-civil-war-2016", "avengers-infinity-war-2018", "avengers-endgame-2019"]}
   ],
   "sequels": [],
   "links": [
     {"source": "wandavision-2021", "target": "agatha-all-along-2024", "fact_kind": "spinoff", "explanation_ja": "ワンダの物語から、アガサが主役の作品へ。"},
-    {"source": "agatha-all-along-2024", "target": "visionquest-2026-10-14", "fact_kind": "sequel", "explanation_ja": "三部作の第2作から最終作へ。劇中の時間順は示していません。"}
+    {"source": "agatha-all-along-2024", "target": "visionquest-2026-10-14", "fact_kind": "sequel", "explanation_ja": "三部作の第2作から最終作へ。劇中の時間順は示していません。"},
+    {"source": "avengers-age-of-ultron-2015", "target": "wandavision-2021", "fact_kind": "story_link", "explanation_ja": "ヴィジョンが誕生し、ワンダとともにアベンジャーズの仲間になる。"},
+    {"source": "captain-america-civil-war-2016", "target": "wandavision-2021", "fact_kind": "world_lore", "explanation_ja": "ソコヴィア協定をめぐる対立の中、ワンダとヴィジョンの関係が深まる。"},
+    {"source": "avengers-infinity-war-2018", "target": "wandavision-2021", "fact_kind": "story_link", "explanation_ja": "ワンダとヴィジョンがサノスとの戦いで迎えた結末が、二人の新生活を読み解く鍵になる。"},
+    {"source": "avengers-endgame-2019", "target": "wandavision-2021", "fact_kind": "story_link", "explanation_ja": "『エンドゲーム』の戦いを経たワンダの、その後を描く。"},
+    {"source": "avengers-age-of-ultron-2015", "target": "visionquest-2026-10-14", "fact_kind": "story_link", "explanation_ja": "ヴィジョンの誕生に関わったウルトロンが、再びヴィジョンと向き合う。"}
   ],
   "crossovers": [],
   "comparisons": [
