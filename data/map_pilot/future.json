@@ -4,7 +4,9 @@
     {"lane_id": "endgame", "label_ja": "これまでの戦い", "work_ids": ["avengers-endgame-2019"]},
     {"lane_id": "team", "label_ja": "次のアベンジャーズ", "work_ids": ["avengers-doomsday-2026-12-18", "avengers-secret-wars-2027-12-17"]},
     {"lane_id": "thunderbolts", "label_ja": "サンダーボルツ", "work_ids": ["thunderbolts-new-avengers-2025"]},
-    {"lane_id": "four", "label_ja": "ファンタスティック4", "work_ids": ["the-fantastic-four-first-steps-2025"]}
+    {"lane_id": "four", "label_ja": "ファンタスティック4", "work_ids": ["the-fantastic-four-first-steps-2025"]},
+    {"lane_id": "frank", "label_ja": "フランク", "work_ids": ["the-punisher-one-last-kill-2026-05-12"]},
+    {"lane_id": "thor", "label_ja": "ソー", "work_ids": ["thor-love-and-thunder-2022"]}
   ],
   "sequels": [],
   "previews": [
@@ -15,6 +17,10 @@
     {"source": "thunderbolts-new-avengers-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "explanation_ja": "公式が『ドゥームズデイ』につながる作品として案内。"},
     {"source": "the-fantastic-four-first-steps-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "bridge": true, "explanation_ja": "作品同士の橋渡し。具体的な世界間移動や劇中時間は含めていません。"},
     {"source": "avengers-doomsday-2026-12-18", "target": "avengers-secret-wars-2027-12-17", "fact_kind": "story_link", "explanation_ja": "発表時に案内されていた次のアベンジャーズ作品。"}
+  ],
+  "character_links": [
+    {"source": "the-punisher-one-last-kill-2026-05-12", "target": "spider-man-brand-new-day-2026-07-31", "entities": ["entity-x-cacda9afb6"], "identities": {"spider-man-brand-new-day-2026-07-31": "entity-relation-frank-castle-brand-new-day-alias-identity"}, "explanation_ja": "フランクの単独作を観ると、ピーターと出会う頃に彼が何を抱えているのかが分かる。"},
+    {"source": "thor-love-and-thunder-2022", "target": "avengers-doomsday-2026-12-18", "entities": ["entity-x-7250204b23"], "explanation_ja": "ラブを育てることになったソー。『ドゥームズデイ』の予告では、娘のもとに帰りたいと願う父の姿が描かれる。"}
   ],
   "crossovers": [],
   "comparisons": [

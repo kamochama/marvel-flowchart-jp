@@ -16,6 +16,7 @@ TABLE_KEYS = {
     "work_continuities.csv": "work_continuity_id",
     "appearances.csv": "appearance_id",
     "entities.csv": "entity_id",
+    "entity_relations.csv": "entity_relation_id",
     "continuities.csv": "continuity_id",
     "evidence.csv": "evidence_id",
     "sources.csv": "source_id",
@@ -313,13 +314,26 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
         if (source not in membership or target not in membership or source == target
                 or not entities or len(set(entities)) != len(entities)):
             raise ValueError(f"invalid character link: {source} to {target}")
+        identities = item.get("identities", {})
+        if identities and (len(entities) != 1 or not identities.keys() <= {source, target}):
+            raise ValueError(f"invalid identity endpoints: {source} to {target}")
         refs = []
         for entity in entities:
             facts.row("entities.csv", entity)
             for work in (source, target):
-                key = f"appearance-{work}-{entity}"
+                appearance_entity = entity
+                if work in identities:
+                    identity = identities[work]
+                    alias = facts.row("entity_relations.csv", identity)
+                    if (alias["relation_kind"], alias["target_entity_id"], alias["certainty"],
+                            alias["verification_status"]) != ("identity_of", entity, "confirmed", "source_verified"):
+                        raise ValueError(f"invalid character identity: {identity}")
+                    appearance_entity = alias["source_entity_id"]
+                    facts.row("entities.csv", appearance_entity)
+                    refs.append(facts.reference("entity_relations.csv", identity, entity))
+                key = f"appearance-{work}-{appearance_entity}"
                 row = facts.row("appearances.csv", key)
-                if ((row["work_id"], row["entity_id"]) != (work, entity)
+                if ((row["work_id"], row["entity_id"]) != (work, appearance_entity)
                         or row["verification_status"] not in {"legacy_seed", "source_verified"}):
                     raise ValueError(f"invalid character appearance: {key}")
                 refs.append(facts.reference("appearances.csv", key, entity))

@@ -654,7 +654,10 @@ for (const [slug, target, expected] of [
     'spinoff:daredevil-s2-2016:the-punisher-s1-2017', 'sequel:the-punisher-s1-2017:the-punisher-s2-2019']],
   ['legacy_films', 'blade-mcu-tba-tba', []],
   ['legacy_tv', 'runaways-20172019', ['assembly:cloak-dagger-20182019:runaways-20172019']],
+  ['future', 'spider-man-brand-new-day-2026-07-31', [
+    'character_link:the-punisher-one-last-kill-2026-05-12:spider-man-brand-new-day-2026-07-31']],
   ['future', 'avengers-doomsday-2026-12-18', [
+    'character_link:thor-love-and-thunder-2022:avengers-doomsday-2026-12-18',
     'story:thunderbolts-new-avengers-2025:avengers-doomsday-2026-12-18',
     'bridge:the-fantastic-four-first-steps-2025:avengers-doomsday-2026-12-18']],
   ['wakanda', 'ironheart-2025', ['story:avengers-age-of-ultron-2015:captain-america-civil-war-2016',
@@ -836,5 +839,9 @@ test('preview links are visible and labeled without claiming a release or a conf
     all.find(n => n.className === 'step-plan').click();
     const row = descendants(root).find(n => n.getAttribute('data-plan-id') === 'spider-man-brand-new-day-2026-07-31');
     assert.match(row.children[1].textContent, /仮接続/);
+    const label = id => descendants(root).find(n => n.getAttribute('data-plan-id') === id).children[1].textContent;
+    assert.match(label('spider-man-no-way-home-2021'), /仮接続/);
+    assert.match(label('the-punisher-one-last-kill-2026-05-12'), /仮接続/);
+    assert.doesNotMatch(label('avengers-endgame-2019'), /仮接続/);
   }
 });

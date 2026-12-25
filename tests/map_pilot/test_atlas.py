@@ -225,6 +225,28 @@ class AtlasTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing qualifying source and review"):
             facts.reference(*key, "lead_in")
 
+    def test_frank_alias_requires_reviewed_identity_not_variant(self):
+        from scripts.map_pilot.model import load_pilot
+        for folder in ("data/library", "data/map_pilot"):
+            shutil.copytree(ROOT / folder, self.root / folder)
+        reviews = Path("data/content_audit/reviews.csv")
+        (self.root / reviews).parent.mkdir()
+        shutil.copyfile(ROOT / reviews, self.root / reviews)
+        config = self.root / "data/map_pilot/future.json"
+        relation, = [r for r in load_pilot(self.root, config)["relations"]
+                     if r.get("source_work_id", "").startswith("the-punisher-one-last-kill")]
+        identity, = [ref for ref in relation["fact_refs"] if ref["fact_table"] == "entity_relations.csv"]
+        self.assertTrue(identity["reviews"] and identity["sources"])
+        path = Path("data/library/entity_relations.csv")
+        for fields in (dict(relation_kind="variant_of"), dict(verification_status="legacy_seed"),
+                       dict(target_entity_id="entity-mcu"), dict(certainty="unknown")):
+            with self.subTest(fields=fields):
+                shutil.copyfile(ROOT / path, self.root / path)
+                edit_csv(self.root / path, lambda rows: [
+                    dict(row, **fields) if row["entity_relation_id"] == identity["fact_id"] else row for row in rows])
+                with self.assertRaisesRegex(ValueError, "invalid character identity"):
+                    load_pilot(self.root, config)
+
     def test_seed_link_with_different_endpoint_or_inactive_support_stops_entire_build(self):
         for folder in ("data/library", "data/map_pilot", "views/map_pilot"):
             shutil.copytree(ROOT / folder, self.root / folder)
