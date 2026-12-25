@@ -1,11 +1,15 @@
 {
   "lanes": [
+    {"lane_id": "peter", "label_ja": "スパイダーマン", "work_ids": ["spider-man-brand-new-day-2026-07-31"]},
     {"lane_id": "endgame", "label_ja": "これまでの戦い", "work_ids": ["avengers-endgame-2019"]},
     {"lane_id": "team", "label_ja": "次のアベンジャーズ", "work_ids": ["avengers-doomsday-2026-12-18", "avengers-secret-wars-2027-12-17"]},
     {"lane_id": "thunderbolts", "label_ja": "サンダーボルツ", "work_ids": ["thunderbolts-new-avengers-2025"]},
     {"lane_id": "four", "label_ja": "ファンタスティック4", "work_ids": ["the-fantastic-four-first-steps-2025"]}
   ],
   "sequels": [],
+  "previews": [
+    {"source": "spider-man-brand-new-day-2026-07-31", "target": "avengers-secret-wars-2027-12-17", "explanation_ja": "公開前の仮接続。予習候補として表示しています。物語のつながりや登場人物は未確認です。"}
+  ],
   "links": [
     {"source": "thunderbolts-new-avengers-2025", "target": "the-fantastic-four-first-steps-2025", "fact_kind": "crossover", "bridge": true, "explanation_ja": "『サンダーボルツ*』のクレジット場面に登場する船を手がかりにたどる。乗船者や本編の時間順は示しません。"},
     {"source": "thunderbolts-new-avengers-2025", "target": "avengers-doomsday-2026-12-18", "fact_kind": "lead_in", "explanation_ja": "公式が『ドゥームズデイ』につながる作品として案内。"},

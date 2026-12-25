@@ -170,9 +170,16 @@ def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dic
         if kind != "story_link" or fact["directness"] != "indirect":
             raise ValueError(f"invalid side story: {fact_id}")
         map_kind = "side_story"
+    if item.get("callback"):
+        if (item.get("bridge") or kind != "crossover" or fact["directness"] != "indirect"
+                or fact["continuity_scope"] != "uncertain_return_continuity"
+                or not any(e["evidence_role"] in {"primary", "supporting"}
+                           for e in facts.evidence_by_fact["work_relations.csv", fact_id])):
+            raise ValueError(f"invalid role callback: {fact_id}")
+        map_kind = "callback"
     if (not map_kind or source not in membership or target not in membership or source == target
             or (fact["source_work_id"], fact["target_work_id"], fact["relation_kind"]) != (source, target, kind)
-            or (not item.get("bridge") and fact["continuity_scope"] != "same_or_intended")
+            or (not item.get("bridge") and map_kind != "callback" and fact["continuity_scope"] != "same_or_intended")
             or fact["verification_status"] not in {"legacy_seed", "source_verified"}):
         raise ValueError(f"invalid story reference: {fact_id}")
     relation = {"relation_id": fact_id, "kind": map_kind, "source_work_id": source, "target_work_id": target,
@@ -207,6 +214,13 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
             works.append({"work_id": work_id, "title_ja": work["title_ja"], "year": int(date[:4]) if date else None})
             if work["status"] == "announced/upcoming":
                 works[-1]["release_label"] = "発表時の予定"
+            # Presentation of announced films as reviewed in December 2026.
+            if work_id == "avengers-doomsday-2026-12-18":
+                works[-1].pop("release_label", None)
+            if work_id == "avengers-secret-wars-2027-12-17":
+                works[-1]["title_ja"] = "アベンジャーズ／シークレット・ウォーズ（原題）"
+            if work["status"] == "announced/upcoming" and date.startswith("2027-") and work["format"] in {"film", "animated film"}:
+                works[-1]["release_label"] = "公開予定"
             inventory.append({"kind": "work", "id": work_id, "disposition": "from_existing_fact",
                               "note_ja": "works.csv の作品IDに対応する。"})
 
@@ -279,5 +293,16 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
         required_text(guide, "note_ja")
         inventory.append({"kind": "watch_guidance", "id": f"{guide['target_work_id']}:{guide['lane_id']}",
                           "disposition": "editorial", "note_ja": guide["note_ja"]})
+    # Editorial suggestions are separate from the supported graph and SQLite facts.
+    previews = []
+    for item in config.get("previews", []):
+        source, target = item["source"], item["target"]
+        if (source not in membership or target not in membership or source == target
+                or by_id[target].get("release_label") != "公開予定"):
+            raise ValueError(f"invalid preview: {source} -> {target}")
+        previews.append({"edge_id": f"preview:{source}:{target}", "kind": "preview",
+                         "source_work_id": source, "target_work_id": target,
+                         "explanation_ja": required_text(item, "explanation_ja")})
     return {"schema_version": 1, "works": works, "lanes": lanes, "relations": relations,
+            **({"previews": previews} if previews else {}),
             "edges": edges, "watch_guidance": guides, "inventory": inventory}

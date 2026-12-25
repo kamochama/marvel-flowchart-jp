@@ -51,6 +51,13 @@ def project_overview(config_path: Path, maps: dict) -> dict:
                 raise ValueError(f"conflicting relation: {rid}")
             if stages[edge["source_work_id"]] >= stages[edge["target_work_id"]]:
                 raise ValueError(f"backwards overview edge: {edge['edge_id']}")
+    pairs = {(e["source_work_id"], e["target_work_id"]) for e in edges.values()}
+    previews = [e for region in maps.values() for e in region.get("previews", [])]
+    for edge in previews:
+        pair = edge["source_work_id"], edge["target_work_id"]
+        if pair in pairs or stages[pair[0]] >= stages[pair[1]]:
+            raise ValueError(f"invalid preview pair: {pair}")
+        pairs.add(pair)
     main = config["main_lane_id"]
     trunk = next((lane for lane in lanes if lane["lane_id"] == main), None)
     if trunk is None:
@@ -64,6 +71,6 @@ def project_overview(config_path: Path, maps: dict) -> dict:
             if row["kind"] == "work_caution" and row["id"] in works:
                 cautions[row["id"]] = row
     return {"schema_version": 1, "main_lane_id": main, "milestones": milestones,
-            "works": list(works.values()), "lanes": lanes, "stages": stages,
+            "works": list(works.values()), "lanes": lanes, "stages": stages, "previews": previews,
             "relations": list(relations.values()), "edges": list(edges.values()), "watch_guidance": [],
             "inventory": list(cautions.values())}

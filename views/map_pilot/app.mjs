@@ -3,6 +3,7 @@ import { mountWatch } from './watch.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const kinds = {
+  callback: '旧作の役で再登場', preview: '仮接続',
   sequel: '同じ系列の続編', crossover: '別の世界からの合流', character_context: '人物の共有',
   assembly: '登場人物の合流', story: '物語のつながり', series: 'シリーズをたどる',
   lore: '世界設定の背景',
@@ -86,7 +87,9 @@ function edgePath(source, target, board, vertical, fraction, obstacles, usedTrac
     : [source.right + gap, source.top + source.height / 2];
   const to = vertical ? [target.top - gap - arrowLength, target.left + target.width * fraction]
     : [target.left - gap - arrowLength, target.top + target.height * fraction];
-  const middle = (from[0] + to[0]) / 2;
+  // Stagger short parallel approaches to the same junction in the free gap.
+  const span = to[0] - from[0];
+  const middle = (from[0] + to[0]) / 2 + (fraction - .5) * Math.min(42, span * .8);
   const normal = routeCurve(from, to, middle, middle);
   let chosen = [normal];
   if (obstacles.length) {
@@ -165,11 +168,11 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
     const item = element(doc, 'details', 'edge-reason');
     item.append(element(doc, 'summary', '', `${from} → ${to}`));
     const relation = relations.get(edge.relation_id);
-    const review = isProvisional(relation) ? '（視聴の参考・出典確認中）' : '';
+    const review = relation && isProvisional(relation) ? '（視聴の参考・出典確認中）' : '';
     item.append(element(doc, 'p', '', `${kinds[edge.kind]}${review} · ${edge.explanation_ja}`));
     if (edge.anchor_note_ja) item.append(element(doc, 'p', 'anchor-note', edge.anchor_note_ja));
     const links = new Map();
-    for (const fact of relation.fact_refs) {
+    for (const fact of relation?.fact_refs ?? []) {
       for (const source of fact.sources) links.set(source.source_id, source);
     }
     if (links.size) {
@@ -312,6 +315,7 @@ function phoneMenu(doc, shell, watch, fit, reset, milestones) {
 
 export function mountMap(root, graph, initialWork = null) {
   if (graph.schema_version !== 1) throw new Error('unsupported pilot graph schema');
+  if (graph.previews?.length) graph = {...graph, edges: [...graph.edges, ...graph.previews]};
   const doc = root.ownerDocument;
   const tabs = [...(doc.querySelectorAll?.('.map-tabs a') ?? [])].map(link => [link, link.getAttribute('href')]);
   const current = doc.querySelector?.('.map-tabs [aria-current="page"]');
@@ -322,7 +326,6 @@ export function mountMap(root, graph, initialWork = null) {
       strip.scrollBy({ left: (i ? 1 : -1) * strip.clientWidth * .7 });
     }));
   }
-  current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   const resolve = createRouteResolver(graph);
   const works = new Map(graph.works.map(work => [work.work_id, work]));
   const lanes = new Map(graph.lanes.map(lane => [lane.lane_id, lane]));
@@ -411,7 +414,12 @@ export function mountMap(root, graph, initialWork = null) {
         && [...ranks.values()].filter(rank => rank === level).length === 1;
       if (junction) button.setAttribute('data-junction', 'true');
       if (wide) button.setAttribute('data-wide', 'true');
-      const meta = [work.year, work.release_label, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
+      const upcoming = work.release_label === '公開予定';
+      if (upcoming) {
+        button.setAttribute('data-upcoming', 'true');
+        button.append(element(doc, 'span', 'release-badge', '米国 ' + work.year + '年公開予定'));
+      }
+      const meta = [!upcoming && work.year, !upcoming && work.release_label, entry ? '入口' : null, junction ? '合流点' : null, split ? '分岐' : null].filter(Boolean).join(' · ');
       button.append(element(doc, 'span', 'work-title', work.title_ja), element(doc, 'span', 'work-meta', meta));
       if (graph.stages && isolated) button.append(element(doc, 'span', 'work-caution', '接続確認中'));
       if (cautions.has(id)) button.append(element(doc, 'span', 'work-caution', cautions.get(id)));
@@ -450,13 +458,16 @@ export function mountMap(root, graph, initialWork = null) {
       path.setAttribute('data-main-route', 'true');
     }
     path.style.setProperty('--route', laneColors.get(laneByWork.get(edge.source_work_id)));
-    if (isProvisional(relations.get(edge.relation_id))) path.setAttribute('data-review', 'legacy_seed');
+    if (edge.kind === 'preview') {
+      buttons.get(edge.target_work_id).append(element(doc, 'span', 'preview-label', '紫の破線は仮接続'));
+    } else if (isProvisional(relations.get(edge.relation_id))) path.setAttribute('data-review', 'legacy_seed');
     path.setAttribute('marker-end', 'url(#pilot-map-arrow)');
     paths.set(edge.edge_id, path);
     lines.append(path);
   }
 
   const legend = element(doc, 'div', 'map-legend');
+  if (graph.previews?.length) legend.append(element(doc, 'span', 'legend-preview', '紫の破線は公開前の仮接続'));
   const direction = element(doc, 'span', 'map-direction');
   if (graph.edges.some(e => e.kind === 'sequel')) legend.append(element(doc, 'span', 'legend-sequel', kinds.sequel));
   if (graph.edges.some(e => e.kind === 'crossover')) legend.append(element(doc, 'span', 'legend-crossover', kinds.crossover));
@@ -639,6 +650,7 @@ export function mountMap(root, graph, initialWork = null) {
     }
   }
   root.replaceChildren(...(header ? [] : search), ...notes, ...(milestones ? [milestones] : []), shell, legend, status, panel);
+  current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   const hint = header?.querySelector?.('p');
   if (hint) legend.append(hint);
   frame.addEventListener('click', event => {
@@ -822,7 +834,9 @@ export function mountMap(root, graph, initialWork = null) {
 
 async function start(root) {
   try {
-    const response = await fetch(new URL(root.getAttribute('data-graph'), import.meta.url));
+    const url = new URL(root.getAttribute('data-graph'), import.meta.url);
+    url.search = new URL(import.meta.url).search;
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     mountMap(root, await response.json(), new URL(location.href).searchParams.get('work'));
   } catch (error) {

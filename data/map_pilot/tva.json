@@ -1,5 +1,6 @@
 {
   "lanes": [
+    {"lane_id": "blade", "label_ja": "ブレイド旧三部作", "work_ids": ["blade-1998-1998", "blade-ii-2002", "blade-trinity-2004"]},
     {"lane_id": "time", "label_ja": "ロキとTVA", "work_ids": ["avengers-endgame-2019", "loki-s1-2021", "loki-s2-2023"]},
     {"lane_id": "wade", "label_ja": "デッドプール", "work_ids": ["deadpool-2016", "deadpool-2-2018", "deadpool-wolverine-2024"]},
     {"lane_id": "logan", "label_ja": "ローガン", "work_ids": ["logan-2017"]}
@@ -9,6 +10,9 @@
     {"fact_id": "work-relation-deadpool-2016-deadpool-2-2018-sequel", "explanation_ja": "ウェイドの単独作を順に追う。"}
   ],
   "links": [
+    {"source": "blade-1998-1998", "target": "blade-ii-2002", "fact_kind": "sequel", "explanation_ja": "映画シリーズの第2作。"},
+    {"source": "blade-ii-2002", "target": "blade-trinity-2004", "fact_kind": "sequel", "explanation_ja": "映画シリーズの第3作。"},
+    {"source": "blade-trinity-2004", "target": "deadpool-wolverine-2024", "fact_kind": "crossover", "callback": true, "explanation_ja": "旧三部作のウェズリー・スナイプスがブレイド役で再登場。旧作と同じ世界線の本人かは未確定です。"},
     {"source": "avengers-endgame-2019", "target": "loki-s1-2021", "fact_kind": "story_link", "explanation_ja": "『エンドゲーム』で四次元キューブを手にしたロキの物語へ。"},
     {"source": "loki-s2-2023", "target": "deadpool-wolverine-2024", "fact_kind": "crossover", "bridge": true, "explanation_ja": "TVAという組織のつながり。ロキ本人の登場を意味しません。"},
     {"source": "deadpool-2-2018", "target": "deadpool-wolverine-2024", "fact_kind": "story_link", "explanation_ja": "ウェイドのそれまでの歩みを知る。"},

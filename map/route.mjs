@@ -1,5 +1,5 @@
 const directOnly = new Set(['crossover', 'lore', 'side_story', 'bridge']);
-const kinds = new Set(['sequel', 'character_context', 'assembly', 'series', 'story', 'spinoff', ...directOnly]);
+const kinds = new Set(['sequel', 'character_context', 'assembly', 'series', 'story', 'spinoff', 'callback', 'preview', ...directOnly]);
 
 export function createRouteResolver(graph) {
   const known = new Set(graph.works.map(work => work.work_id));

@@ -1,6 +1,7 @@
 """Build local-only pilot artifacts without changing the current site."""
 
 import argparse
+import hashlib
 import json
 import shutil
 import sqlite3
@@ -122,6 +123,25 @@ def write_map(repo_root: Path, staged: Path, slug: str, model: dict, atlas: bool
     (staged / (page_name(slug) if atlas else "index.html")).write_bytes(html.encode("utf-8"))
 
 
+def version_public_assets(staged: Path) -> None:
+    """Keep a cached module from interpreting a newer graph with an older schema."""
+    digest = hashlib.sha256()
+    for path in sorted(staged.iterdir()):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    suffix = "?v=" + digest.hexdigest()[:12]
+    for path in staged.glob("*.html"):
+        text = path.read_text("utf-8")
+        for name in ("app.mjs", "style.css"):
+            text = text.replace(f'"{name}"', f'"{name}{suffix}"')
+        path.write_bytes(text.encode())
+    app = staged / "app.mjs"
+    text = app.read_text("utf-8")
+    for name in ("route.mjs", "watch.mjs"):
+        text = text.replace(f"'./{name}'", f"'./{name}{suffix}'")
+    app.write_bytes(text.encode())
+
+
 def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: bool = False) -> None:
     if public and not atlas:
         raise ValueError("public output requires atlas")
@@ -141,13 +161,20 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
             before = {key: [] for key in overview_ids}
             for edge in overview["edges"]:
                 before[edge["target_work_id"]].append(edge["source_work_id"])
+            preview_before = {}
+            for edge in overview["previews"]:
+                preview_before.setdefault(edge["target_work_id"], []).append(edge["source_work_id"])
             destinations = {
                 key: ([{"page": page_name(OVERVIEW), "label": "全体地図"}] if key in overview_ids else [])
                 + [{"page": page_name(name), "label": MAPS[name][0]} for name in names]
                 for key, names in report["works"].items() if names
             }
             search = [
-                {"id": key, "title": works[key]["title_ja"], "english": works[key]["title_en"],
+                {"id": key, "title": overview_ids[key]["title_ja"] + (
+                    f"｜米国{overview_ids[key]['year']}年公開予定"
+                    if overview_ids[key].get("release_label") == "公開予定" else ""),
+                 **({"preview_before": preview_before[key]} if key in preview_before else {}),
+                 "english": works[key]["title_en"],
                  "aliases": works[key]["aliases_ja"],
                  "maps": links, "before": before[key], "stage": overview["stages"][key],
                  "year": overview_ids[key]["year"]}
@@ -172,6 +199,8 @@ def build_pilot(repo_root: Path, out_dir: Path, *, atlas: bool = False, public: 
         assets = repo_root / "views/map_pilot"
         for name in ("style.css", "route.mjs", "watch.mjs", "app.mjs"):
             shutil.copyfile(assets / name, staged / name)
+        if public:
+            version_public_assets(staged)
         staged.rename(out_dir)
 
 

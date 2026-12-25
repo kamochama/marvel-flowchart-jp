@@ -3,9 +3,12 @@ const GOALS = 'marvelJapanMapGoals.v1';
 
 // The regular map highlight intentionally stops at some bridges. A complete
 // plan follows every incoming atlas edge, including branches outside this tab.
+function parents(work) {
+  return work.preview_before ? work.before.concat(work.preview_before) : work.before;
+}
 function planFor(works, target) {
   const ids = new Set([target]);
-  for (const id of ids) for (const parent of works.get(id).before) ids.add(parent);
+  for (const id of ids) for (const parent of parents(works.get(id))) ids.add(parent);
   return [...ids].map(id => works.get(id)).sort((a, b) =>
     a.stage - b.stage || (a.year ?? Infinity) - (b.year ?? Infinity) || a.id.localeCompare(b.id));
 }
@@ -65,7 +68,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   steps.append(title, back, forward, planButton, want, watchedButton, handle, more, clear);
   const after = new Map(catalogue.map(work => [work.id, []]));
   for (const work of catalogue) {
-    for (const parent of work.before) after.get(parent).push(work.id);
+    for (const parent of parents(work)) after.get(parent).push(work.id);
   }
   const saveControls = new Map();
   const watchedControls = new Map();
@@ -79,18 +82,19 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     const work = works.get(id);
     title.textContent = work.title;
     title.setAttribute('title', work.title);
-    back.textContent = '← 前の作品 ' + work.before.length;
-    back.disabled = !work.before.length;
+    back.textContent = '← 前の作品 ' + parents(work).length;
+    back.disabled = !parents(work).length;
     forward.textContent = '次の作品 ' + after.get(id).length + ' →';
     forward.disabled = !after.get(id).length;
     refresh();
   }
   function neighbours(next) {
     const work = works.get(current);
-    const ids = next ? after.get(current) : work.before;
+    const ids = next ? after.get(current) : parents(work);
     const links = ids.map(id => {
       const target = works.get(id);
-      const label = (watched.has(id) ? '✓ ' : '') + target.title;
+      const preview = next ? target.preview_before?.includes(current) : work.preview_before?.includes(id);
+      const label = (preview ? '【仮接続】' : '') + (watched.has(id) ? '✓ ' : '') + target.title;
       let link;
       if (buttons.has(id)) {
         link = action('step-link', label, () => {
@@ -164,7 +168,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
       const states = [goals.has(id) && '見たい', watched.has(id) && '視聴済み', '右クリック・長押しで作品メニュー'];
       card.setAttribute('aria-description', states.filter(Boolean).join('、'));
     }
-    for (const [id, {updateTitle}] of saveControls) updateTitle();
+    for (const updateTitle of saveControls.values()) updateTitle();
     for (const [id, {input, row}] of watchedControls) {
       const checked = watched.has(id);
       input.checked = checked;
@@ -190,7 +194,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     function updateTitle() {
       button.textContent = goals.has(id) ? '★ 「見たい」から外す' : '☆ 「見たい」に追加';
     }
-    saveControls.set(id, {button, updateTitle});
+    saveControls.set(id, updateTitle);
     updateTitle();
     return button;
   }
@@ -260,7 +264,8 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     }
     const rows = plan.map((work, i) => {
       const year = work.year ? '（' + work.year + '）' : '';
-      const row = checkRow(work, (i + 1) + '. ' + work.title + year, count);
+      const prefix = goal.preview_before?.includes(work.id) ? '【仮接続】' : '';
+      const row = checkRow(work, (i + 1) + '. ' + prefix + work.title + year, count);
       row.setAttribute('data-plan-id', work.id);
       return row;
     });
@@ -269,7 +274,9 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     last.setAttribute('data-goal', 'true');
     count();
     show('予習リスト', node('h3', '', goal.title), saveButton(id), counter, meter, next,
-      node('p', 'watch-hint', '全作品地図の矢印をすべてさかのぼり、前の作品から順に並べています。出典確認中の接続や寄り道も含みます。'),
+      node('p', 'watch-hint', goal.preview_before
+        ? '公開前の仮プランです。仮接続の作品とその前の作品は予習候補で、物語のつながりは未確認です。'
+        : '全作品地図の矢印をすべてさかのぼり、前の作品から順に並べています。出典確認中の接続や寄り道も含みます。'),
       ...rows, last, action('watch-back', '見たい作品の一覧へ', showList));
   }
 
