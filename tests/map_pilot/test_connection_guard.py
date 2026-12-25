@@ -1,0 +1,69 @@
+"""Regression tests spanning canonical facts, the graph projection and the map."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.library_v5.db_compile import compile_database
+from scripts.library_v5.db_export import export_work_graph
+from scripts.map_pilot.build import MAPS
+from scripts.map_pilot.coverage import check_pending, compare_maps
+from scripts.map_pilot.model import load_pilot, read_table
+from tests.map_pilot.test_build import ROOT
+
+
+class ConnectionGuardTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.maps = {slug: load_pilot(ROOT, ROOT / f"data/map_pilot/{slug}.json") for slug in MAPS}
+
+    def test_checked_in_projection_matches_fresh_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            db = compile_database(ROOT, out / "fresh.sqlite")
+            export_work_graph(db.db_path, out)
+            for name, key in (("work_edges_all.csv", "edge_id"), ("work_pair_reasons.csv", "reason_id")):
+                self.assertEqual(read_table(ROOT / "data/derived" / name, key), read_table(out / name, key), name)
+
+    def test_backlog_cannot_hide_a_replacement_or_a_change_in_evidence(self):
+        record = {"verification_statuses": "legacy_seed", "review_question_ja": "後続作品を確認"}
+        reasons = {"new": {"reason_kind": "explicit_relation", "verification_statuses": "source_verified"}}
+        details = {"new": {"state": "pending"}}
+        with self.assertRaisesRegex(ValueError, "untracked connection: new"):
+            check_pending(reasons, details, {"old": record})
+        with self.assertRaisesRegex(ValueError, "review pending connection: new"):
+            check_pending(reasons, details, {"new": record})
+        with self.assertRaisesRegex(ValueError, "review pending connection: new"):
+            check_pending(reasons, details, {"new": {"verification_statuses": "source_verified",
+                                                     "review_question_ja": " "}})
+        with self.assertRaisesRegex(ValueError, "stale pending connection: new"):
+            check_pending(reasons, {"new": {"state": "mapped"}}, {"new": record})
+
+    def test_blade_cannot_disappear_even_if_no_category_contains_both_works(self):
+        maps = {slug: model for slug, model in self.maps.items() if slug not in {"legacy_films", "tva"}}
+        # Reproduce the old separation without losing any works or other edges.
+        for slug in ("legacy_films", "tva"):
+            model = self.maps[slug]
+            blade_ids = {w["work_id"] for w in model["works"] if w["work_id"].startswith("blade-")}
+            for side in (True, False):
+                ids = {w["work_id"] for w in model["works"] if (w["work_id"] in blade_ids) == side}
+                maps[f"{slug}-{side}"] = dict(model,
+                    works=[w for w in model["works"] if w["work_id"] in ids],
+                    edges=[e for e in model["edges"] if {e["source_work_id"], e["target_work_id"]} <= ids])
+        with self.assertRaisesRegex(ValueError, "blade-trinity-2004.*deadpool-wolverine-2024"):
+            compare_maps(ROOT, maps)
+
+    def test_removing_a_transition_fails_even_when_another_reason_exists(self):
+        spider = self.maps["spider_man"]
+        kept = [edge for edge in spider["edges"] if not (
+            edge["source_work_id"] == "spider-man-3-2007" and edge["target_work_id"] == "spider-man-no-way-home-2021")]
+        with self.assertRaisesRegex(ValueError, "spider-man-3-2007.*spider-man-no-way-home"):
+            compare_maps(ROOT, dict(self.maps, spider_man=dict(spider, edges=kept)))
+
+    def test_all_active_relations_reach_the_projection(self):
+        facts = read_table(ROOT / "data/library/work_relations.csv", "work_relation_id")
+        rows = read_table(ROOT / "data/derived/work_pair_reasons.csv", "reason_id")
+        active = {key: (r["source_work_id"], r["target_work_id"]) for key, r in facts.items()
+                  if r["verification_status"] in {"legacy_seed", "source_verified"}}
+        explicit = [r for r in rows.values() if r["reason_kind"] == "explicit_relation"]
+        self.assertCountEqual([(r["relation_id"], (r["source_work_id"], r["target_work_id"])) for r in explicit],
+                              list(active.items()))

@@ -10,6 +10,31 @@ def endpoints(row):
     return row["source_work_id"], row["target_work_id"]
 
 
+def check_pending(reasons: dict, details: dict, backlog: dict) -> dict:
+    """The endpoints need not share a regional map. Track each reason independently."""
+    pending = set()
+    issues = []
+    for key, row in reasons.items():
+        kind = row["reason_kind"]
+        if kind not in {"explicit_relation", "multiverse_transition", "shared_entity"}:
+            raise ValueError(f"unknown reason kind: {kind} ({key})")
+        if kind == "shared_entity" or details[key]["state"] != "pending":
+            continue
+        pending.add(key)
+        record = backlog.get(key)
+        if not record:
+            issues.append(f"untracked connection: {key}")
+        elif record["verification_statuses"] != row["verification_statuses"] or not record["review_question_ja"].strip():
+            issues.append(f"review pending connection: {key}")
+        else:
+            details[key]["review_question_ja"] = record["review_question_ja"]
+    for key in sorted(backlog.keys() - pending):
+        issues.append(f"stale pending connection: {key}")
+    if issues:
+        raise ValueError("Check data/map_pilot/pending_connections.csv:\n" + "\n".join(issues))
+    return dict(Counter(reasons[key]["reason_kind"] for key in sorted(pending)))
+
+
 def matches(reason, relation):
     refs = {ref["fact_table"]: ref["fact_id"] for ref in relation["fact_refs"]}
     if set(reason["support_fact_ids"].split("|")) != set(refs.values()):
@@ -79,7 +104,10 @@ def compare_maps(root: Path, maps: dict) -> dict:
         common = set.intersection(*(set(comparisons.get(ref, ())) for ref in refs))
         if common:
             details[key].update(state="comparison", compared_in=sorted(common))
+    backlog = read_table(root / "data/map_pilot/pending_connections.csv", "reason_id")
+    tracked = check_pending(reasons, details, backlog)
     summary = {
+        "pending_connections": tracked,
         "works": len(works), "works_on_maps": sum(bool(value) for value in works.values()),
         "pairs": len(pairs), "pairs_on_maps": sum(bool(row["maps"]) for row in pairs.values()),
         "reasons": len(details), "reason_states": dict(Counter(row["state"] for row in details.values())),
