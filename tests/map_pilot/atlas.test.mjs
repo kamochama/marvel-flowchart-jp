@@ -145,7 +145,7 @@ test('long press cancels on motion or pinch, saves goals and shares watched chec
   assert.equal(restored.getAttribute('data-wanted'),'true');
   next.find('watch-list').dispatchEvent(new Event('click'));
   assert.equal(next.find('watch-goal').textContent, 'スパイダーマン：ノー・ウェイ・ホーム');
-  assert.match(next.find('goal-progress').textContent, /1 \/ 29/);
+  assert.match(next.find('goal-progress').textContent, /1 \/ 32/);
   next.find('watch-remove').dispatchEvent(new Event('click'));
   assert.ok(!next.find('watch-goal'));
   assert.ok(JSON.parse(saved.get('marvelJapanWatchedIds.v1')).includes(id));
@@ -236,7 +236,7 @@ test('search opens the work on every applicable map and clears with Escape', () 
   assert.deepEqual(search('???'), []);
   assert.deepEqual(search('マダム ウェブ'), ['atlas.html?work=madame-web-2024', 'sony.html?work=madame-web-2024']);
   assert.deepEqual(search('該当なし'), []);
-  assert.equal(search('エンドゲーム').length, 10);
+  assert.equal(search('エンドゲーム').length, 11);
   field.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   assert.deepEqual(results(), []);
   assert.equal(field.value, '');
@@ -643,7 +643,9 @@ const wasp = ['assembly:ant-man-2015:captain-america-civil-war-2016',
   'story:captain-america-civil-war-2016:ant-man-and-the-wasp-2018',
   'sequel:ant-man-2015:ant-man-and-the-wasp-2018'];
 for (const [slug, target, expected] of [
-  ['sony', 'morbius-2022', ['bridge:spider-man-no-way-home-2021:morbius-2022']],
+  ['sony', 'morbius-2022', ['bridge:spider-man-no-way-home-2021:morbius-2022',
+    'bridge:spider-man-homecoming-2017:morbius-2022']],
+  ['sony', 'spider-man-no-way-home-2021', ['bridge:venom-let-there-be-carnage-2021:spider-man-no-way-home-2021']],
   ['frank', 'the-punisher-s2-2019', ['sequel:daredevil-s1-2015:daredevil-s2-2016',
     'spinoff:daredevil-s2-2016:the-punisher-s1-2017', 'sequel:the-punisher-s1-2017:the-punisher-s2-2019']],
   ['legacy_films', 'blade-mcu-tba-tba', []],
@@ -675,8 +677,13 @@ for (const [slug, target, expected] of [
   ['magic', 'doctor-strange-in-the-multiverse-of-madness-2022', [
     'sequel:doctor-strange-2016:doctor-strange-in-the-multiverse-of-madness-2022',
     'bridge:spider-man-no-way-home-2021:doctor-strange-in-the-multiverse-of-madness-2022',
+    'callback:inhumans-2017:doctor-strange-in-the-multiverse-of-madness-2022',
     'story:wandavision-2021:doctor-strange-in-the-multiverse-of-madness-2022']],
   ['witches', 'visionquest-2026-10-14', ['spinoff:wandavision-2021:agatha-all-along-2024',
+    'story:avengers-age-of-ultron-2015:visionquest-2026-10-14',
+    'story:avengers-age-of-ultron-2015:wandavision-2021',
+    'story:avengers-infinity-war-2018:wandavision-2021',
+    'story:avengers-endgame-2019:wandavision-2021',
     'series:agatha-all-along-2024:visionquest-2026-10-14']],
   ['tva', 'loki-s2-2023', loki],
   ['tva', 'deadpool-wolverine-2024', [
@@ -691,9 +698,9 @@ for (const [slug, target, expected] of [
   ['quantum', 'ant-man-and-the-wasp-quantumania-2023', [...wasp,
     'sequel:ant-man-and-the-wasp-2018:ant-man-and-the-wasp-quantumania-2023',
     'lore:avengers-endgame-2019:ant-man-and-the-wasp-quantumania-2023']],
-  ['space', 'avengers-endgame-2019', [guardians, battle,
+  ['space', 'avengers-endgame-2019', ['story:thor-the-dark-world-2013:guardians-of-the-galaxy-2014', guardians, battle,
     'assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018']],
-  ['space', 'guardians-of-the-galaxy-vol-3-2023', [guardians,
+  ['space', 'guardians-of-the-galaxy-vol-3-2023', ['story:thor-the-dark-world-2013:guardians-of-the-galaxy-2014', guardians,
     'story:guardians-of-the-galaxy-vol-2-2017:the-guardians-of-the-galaxy-holiday-special-2022',
     'story:the-guardians-of-the-galaxy-holiday-special-2022:guardians-of-the-galaxy-vol-3-2023']],
   ['space', 'i-am-groot-s1-2022', ['side_story:guardians-of-the-galaxy-vol-2-2017:i-am-groot-s1-2022']],
@@ -701,7 +708,8 @@ for (const [slug, target, expected] of [
   ['marvels', 'avengers-endgame-2019', [battle, 'assembly:captain-marvel-2019:avengers-endgame-2019']],
   ['marvels', 'the-marvels-2023', ['sequel:captain-marvel-2019:the-marvels-2023',
     'story:ms-marvel-2022:the-marvels-2023']],
-  ['marvels', 'secret-invasion-2023', ['lore:captain-marvel-2019:secret-invasion-2023']],
+  ['marvels', 'secret-invasion-2023', ['lore:captain-marvel-2019:secret-invasion-2023',
+    'lore:spider-man-far-from-home-2019:secret-invasion-2023']],
   ['mcu', 'thor-love-and-thunder-2022', ['sequel:thor-2011:thor-the-dark-world-2013',
     'sequel:thor-the-dark-world-2013:thor-ragnarok-2017', 'sequel:thor-ragnarok-2017:thor-love-and-thunder-2022']],
   ['founders', 'iron-man-3-2013', iron],

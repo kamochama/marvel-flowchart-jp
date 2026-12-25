@@ -150,6 +150,48 @@ def crossing_rows(facts: CanonicalFacts, item: dict) -> tuple[dict, dict]:
     return relation, edge_row(source, target, relation, item)
 
 
+def attach_credit(facts, relation, scene):
+    """Keep each crossing's support separate even when the viewer draws one arrow."""
+    event_id = scene["event"]
+    event = facts.row("events.csv", event_id)
+    transition = facts.row("multiverse_transitions.csv", event_id)
+    occurrence = facts.row("event_occurrences.csv", scene["occurrence"])
+    participant = facts.row("transition_participants.csv", scene["participant"])
+    origin, destination = transition["source_continuity_id"], transition["destination_continuity_id"]
+    pair = {relation["source_work_id"], relation["target_work_id"]}
+    if (relation["kind"] != "bridge" or occurrence["work_id"] not in pair
+            or occurrence["occurrence_kind"] != "post_credit" or occurrence["event_id"] != event_id
+            or participant["transition_id"] != event_id or event["primary_continuity_id"] != destination
+            or event_id in relation.get("credit_events", {})):
+        raise ValueError(f"invalid credit scene: {event_id}")
+    anchor, = pair - {occurrence["work_id"]}
+    refs = [("events.csv", event_id), ("multiverse_transitions.csv", event_id),
+            ("event_occurrences.csv", scene["occurrence"]), ("transition_participants.csv", scene["participant"])]
+    if participant["participant_role"] == "traveler":
+        appearance = facts.row("appearances.csv", scene["appearance"])
+        if (appearance["work_id"], appearance["entity_id"]) != (anchor, participant["entity_id"]):
+            raise ValueError(f"wrong traveler anchor: {event_id}")
+        refs.append(("appearances.csv", scene["appearance"]))
+    elif participant["participant_role"] != "vehicle" or not scene.get("membership") or "appearance" in scene:
+        raise ValueError(f"invalid credit participant: {event_id}")
+    if scene.get("membership"):
+        membership = facts.row("work_continuities.csv", scene["membership"])
+        # The ship's anchor is its origin. Eddie's home film anchors his return destination.
+        continuity = origin if participant["participant_role"] == "vehicle" else destination
+        if (membership["work_id"], membership["continuity_id"]) != (anchor, continuity):
+            raise ValueError(f"wrong credit continuity: {event_id}")
+        refs.append(("work_continuities.csv", scene["membership"]))
+    for table, key in refs:
+        ref = facts.reference(table, key, event_id)
+        if ref["verification_status"] != "source_verified" and not (
+                table == "work_continuities.csv" and "appearance" in scene and ref["verification_status"] == "legacy_seed"):
+            raise ValueError(f"inactive credit support: {key}")
+        relation["fact_refs"].append(ref)
+    relation.setdefault("credit_events", {})[event_id] = {
+        "source_continuity_id": origin, "destination_continuity_id": destination,
+    }
+
+
 def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dict, dict]:
     """Follow only an explicitly selected existing pair, without certifying a sequel or world crossing."""
     source, target, kind = item["source"], item["target"], item["fact_kind"]
@@ -177,9 +219,19 @@ def guide_link(facts: CanonicalFacts, item: dict, membership: dict) -> tuple[dic
                            for e in facts.evidence_by_fact["work_relations.csv", fact_id])):
             raise ValueError(f"invalid role callback: {fact_id}")
         map_kind = "callback"
+    if kind == "variant_callback" and not item.get("bridge"):
+        if (fact["relation_scope"], fact["directness"], fact["continuity_scope"],
+                fact["verification_status"]) != ("variant_meta", "proxy", "variant", "source_verified"):
+            raise ValueError(f"invalid variant callback: {fact_id}")
+        map_kind = "callback"
+    scope = "same_or_intended"
+    if item.get("tv_background"):
+        if target != "agents-of-s-h-i-e-l-d-20132020" or map_kind not in {"story", "lore"} or item.get("bridge"):
+            raise ValueError(f"invalid TV background: {fact_id}")
+        scope, map_kind = "uncertain_legacy_tv", "lore"
     if (not map_kind or source not in membership or target not in membership or source == target
             or (fact["source_work_id"], fact["target_work_id"], fact["relation_kind"]) != (source, target, kind)
-            or (not item.get("bridge") and map_kind != "callback" and fact["continuity_scope"] != "same_or_intended")
+            or (not item.get("bridge") and map_kind != "callback" and fact["continuity_scope"] != scope)
             or fact["verification_status"] not in {"legacy_seed", "source_verified"}):
         raise ValueError(f"invalid story reference: {fact_id}")
     relation = {"relation_id": fact_id, "kind": map_kind, "source_work_id": source, "target_work_id": target,
@@ -247,11 +299,24 @@ def load_pilot(repo_root: Path, config_path: Path) -> dict:
 
     for item in config.get("links", []):
         relation, edge = guide_link(facts, item, membership)
+        for scene in item.get("credit_scenes", []):
+            attach_credit(facts, relation, scene)
         relations.append(relation)
         edges.append(edge)
         if "target_caution_ja" in item:
             inventory.append({"kind": "work_caution", "id": item["target"], "disposition": "editorial",
                               "note_ja": required_text(item, "target_caution_ja")})
+
+    for item in config.get("credit_links", []):
+        source, target = item["source"], item["target"]
+        if source == target or source not in membership or target not in membership or not item["credit_scenes"]:
+            raise ValueError(f"invalid credit link: {source} to {target}")
+        relation = {"relation_id": f"credits:{source}:{target}", "kind": "bridge",
+                    "source_work_id": source, "target_work_id": target, "fact_refs": []}
+        for scene in item["credit_scenes"]:
+            attach_credit(facts, relation, scene)
+        relations.append(relation)
+        edges.append(edge_row(source, target, relation, item))
 
     for item in config["crossovers"]:
         source, target = item["source_work_id"], item["target_work_id"]

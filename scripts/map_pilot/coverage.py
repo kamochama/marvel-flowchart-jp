@@ -51,6 +51,16 @@ def matches(reason, relation):
             and reason["destination_continuity_id"] == relation["destination_continuity_id"])
 
 
+def supports(relation):
+    events = relation.get("credit_events", {})
+    refs = relation["fact_refs"]
+    base = [ref for ref in refs if ref["role"] not in events]
+    if base or not events:
+        yield dict(relation, fact_refs=base)
+    for event, crossing in events.items():
+        yield dict(crossing, kind="crossover", fact_refs=[ref for ref in refs if ref["role"] == event])
+
+
 def compare_maps(root: Path, maps: dict) -> dict:
     derived = root / "data/derived"
     works = {key: [] for key in read_table(root / "data/library/works.csv", "work_id")}
@@ -83,12 +93,13 @@ def compare_maps(root: Path, maps: dict) -> dict:
         for edge in model["edges"]:
             pair = by_pair.get(endpoints(edge))
             relation = relations[edge["relation_id"]]
-            matched = [rid for rid in pair["reasons"] if matches(reasons[rid], relation)] if pair else []
-            if len(matched) != 1:
-                raise ValueError(f"projection mismatch: {relation['fact_refs'][0]['fact_id']}")
-            detail = details[matched[0]]
-            detail["state"] = "mapped"
-            detail["maps"].append(slug)
+            for support in supports(relation):
+                matched = [rid for rid in pair["reasons"] if matches(reasons[rid], support)] if pair else []
+                if len(matched) != 1:
+                    raise ValueError(f"projection mismatch: {relation['fact_refs'][0]['fact_id']}")
+                detail = details[matched[0]]
+                detail["state"] = "mapped"
+                detail["maps"].append(slug)
             if slug not in pair["maps"]:
                 pair["maps"].append(slug)
 
