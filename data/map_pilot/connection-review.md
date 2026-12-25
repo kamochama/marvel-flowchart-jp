@@ -45,3 +45,14 @@ PR #127 時点の未判定394件のうち、14件を11本の線に採用した�
 | ワンダヴィジョンからマーベルズへ | [モニカの人物紹介](https://d23.com/meet-the-characters-of-marvel-studios-the-marvels/) |
 
 各線は編集上の提案で、旧登録の出演を出典確認済みには変更していない。世界間移動や直接の続編を示すものでもない。
+
+## PR #128 後の保留24件の再調査
+
+2本の人物線を追加した。旧パニッシャーなど4件もフランクの単独作を経由して到達可能になり、保留は18件。全131作品・163組、人物共有395件の内訳は人物線16、他の直接線124、間接経路236、保留18、比較1。正本の検証状態は変えていない。
+
+- 『ワン・ラスト・キル』から『ブランド・ニュー・デイ』へ。[監督の説明](https://www.gamesradar.com/entertainment/marvel-tv-shows/punisher-one-last-kill-sets-up-spider-man-brand-new-day-by-revealing-frank-castles-psychological-state-going-in-says-marvel-specials-director/)は次作に臨むフランクの心理状態に言及している。[ソニーの作品紹介](https://www.sonypictures.com/movies/spidermanbrandnewday)と照合した。地図設定の `identities` に作品ごとの別名関係を指定し、確認済みの `identity_of` とその根拠・レビューを検査する。
+- 『ラブ＆サンダー』から『ドゥームズデイ』へ。[公式予告](https://www.youtube.com/watch?v=1clWprLC5Ak)と[日本公式の人物紹介](https://marvel.disney.co.jp/movie/avengers-doomsday/voice-cast)を参照。ソーが娘を育てることになった経緯を追う。娘の出演情報は新規登録していない。
+- [ブラック・ウィドウ本編の時期](https://d23.com/a-to-z/black-widow-film/)と[クレジット後の場面](https://d23.com/what-to-know-before-you-watch-hawkeye/)は区別し、本編の順序と矛盾する矢印は保留。[ケイトの短い登場](https://www.tvline.com/news/ms-marvel-season-2-renewal-update-iman-vellani-marvels-kate-bishop-cameo-1235079307/)も『マーベルズ』本編の前提には含めない。
+- [マットの出演歴](https://www.disneyplus.com/en-gb/explore/articles/daredevil-born-again-cast-guide)から『ノー・ウェイ・ホーム』での弁護が他作品の前提とは判断できない。[ウルヴァリンの過去](https://www.20thcenturystudios.com/movies/x-men-origins-wolverine)や[ローガンの近未来](https://www.20thcenturystudios.com/movies/logan)も公開順だけで結ばない。ほかの保留を含む個別の判断は[保留一覧](character_holds.csv)に記載。
+
+『シークレット・ウォーズ』の予習では、仮接続を外すと届かない作品すべてに「仮接続」を付ける。通常線でも届く作品は通常表示を優先する。

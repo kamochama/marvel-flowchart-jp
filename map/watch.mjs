@@ -6,10 +6,13 @@ const GOALS = 'marvelJapanMapGoals.v1';
 function parents(work) {
   return work.preview_before ? work.before.concat(work.preview_before) : work.before;
 }
-function planFor(works, target) {
+function ancestors(works, target, incoming) {
   const ids = new Set([target]);
-  for (const id of ids) for (const parent of parents(works.get(id))) ids.add(parent);
-  return [...ids].map(id => works.get(id)).sort((a, b) =>
+  for (const id of ids) for (const parent of incoming(works.get(id))) ids.add(parent);
+  return ids;
+}
+function planFor(works, target) {
+  return [...ancestors(works, target, parents)].map(id => works.get(id)).sort((a, b) =>
     a.stage - b.stage || (a.year ?? Infinity) - (b.year ?? Infinity) || a.id.localeCompare(b.id));
 }
 
@@ -239,6 +242,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   }
   function showPlan(id) {
     const plan = planFor(works, id);
+    const regular = ancestors(works, id, work => work.before);
     const goal = plan.pop();
     const counter = node('p', 'watch-progress');
     counter.setAttribute('aria-live', 'polite');
@@ -264,7 +268,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     }
     const rows = plan.map((work, i) => {
       const year = work.year ? '（' + work.year + '）' : '';
-      const prefix = goal.preview_before?.includes(work.id) ? '【仮接続】' : '';
+      const prefix = regular.has(work.id) ? '' : '【仮接続】';
       const row = checkRow(work, (i + 1) + '. ' + prefix + work.title + year, count);
       row.setAttribute('data-plan-id', work.id);
       return row;

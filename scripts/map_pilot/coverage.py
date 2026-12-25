@@ -37,7 +37,8 @@ def check_pending(reasons: dict, details: dict, backlog: dict) -> dict:
 
 def matches(reason, relation):
     if relation["kind"] == "character_link":
-        refs = relation["fact_refs"]
+        # The projection lists the two appearances. Identity evidence is checked separately by the model.
+        refs = [ref for ref in relation["fact_refs"] if ref["fact_table"] != "entity_relations.csv"]
         return (reason["reason_kind"] == "shared_entity" and len(refs) == 2
                 and all(ref["fact_table"] == "appearances.csv" and ref["role"] == reason["entity_id"] for ref in refs)
                 and {ref["fact_id"] for ref in refs} == set(reason["support_fact_ids"].split("|")))
