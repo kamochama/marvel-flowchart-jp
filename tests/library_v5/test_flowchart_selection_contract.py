@@ -97,6 +97,7 @@ class FlowchartSelectionContractTests(unittest.TestCase):
         body = function_body(self.source, "buildTierHighlightState")
         self.assertIn("hasExplicitWorkRelationReason", body)
         self.assertIn("edgeRank(edge)>=3", body)
+        self.assertIn("goals.includes(edge.target) && !baseBackKeys.has(key)", body)
         self.assertIn("routeBackNodeIds", body)
         self.assertIn("goals.includes(edgeByKey.get(key)?.source)", body)
         tagger = function_body(self.source, "tagEdgeImportance")

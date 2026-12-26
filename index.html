@@ -7019,6 +7019,14 @@ if(flowchartReady)render();
     }
     const baseBackKeys=new Set([...(baseState.backEdges||[]),...(baseState.contextEdges||[])]);
     const scopedBackEdges=new Set([...tierBackEdges,...chartStoryBackEdges].filter(key=>!limitToScope||baseBackKeys.has(key)));
+    // A plan may include both endpoints of a shortcut suppressed by the chart.
+    // Do not reinsert that direct character edge when merging the tier.
+    for(const key of tierBackEdges){
+      const edge=edgeByKey.get(key);
+      if(edge?.type_en==='shared character/entity' && goals.includes(edge.target) && !baseBackKeys.has(key)){
+        scopedBackEdges.delete(key);
+      }
+    }
     if(baseState.combineMode==='and'&&baseState.ctx){
       for(const key of [...scopedBackEdges]){
         const edge=edgeByKey.get(key);
