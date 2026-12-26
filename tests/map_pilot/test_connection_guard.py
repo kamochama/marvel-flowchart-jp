@@ -69,6 +69,30 @@ class ConnectionGuardTests(unittest.TestCase):
         self.assertCountEqual([(r["relation_id"], (r["source_work_id"], r["target_work_id"])) for r in explicit],
                               list(active.items()))
 
+    def test_blonsky_appearances_keep_the_middle_film_and_review_trail(self):
+        first = "the-incredible-hulk-2008"
+        middle = "shang-chi-and-the-legend-of-the-ten-rings-2021"
+        last = "she-hulk-attorney-at-law-2022"
+        report = compare_maps(ROOT, self.maps)
+        for source, target, outcome in ((first, middle, "mapped"), (middle, last, "mapped"),
+                                        (first, last, "indirect")):
+            key = f"reason-{source}-{target}-shared-entity-entity-emil-blonsky"
+            self.assertEqual(report["reasons"][key]["route_check"], outcome)
+        refs = [ref for relation in self.maps["other_mcu"]["relations"] for ref in relation["fact_refs"]
+                if ref["role"] == "entity-emil-blonsky"]
+        self.assertEqual({r["fact_id"] for r in refs},
+                         {f"appearance-{work}-entity-emil-blonsky" for work in (first, middle, last)})
+        for ref in refs:
+            self.assertEqual(ref["verification_status"], "source_verified")
+            self.assertTrue(ref["sources"] and ref["reviews"])
+
+    def test_appearance_coverage_counts_works_even_without_a_shared_pair(self):
+        report = compare_maps(ROOT, self.maps)
+        gaps = report["works_without_appearances"]
+        self.assertIn("moon-knight-2022", gaps)
+        self.assertNotIn("shang-chi-and-the-legend-of-the-ten-rings-2021", gaps)
+        self.assertEqual(report["summary"]["works_with_appearances"] + len(gaps), len(report["works"]))
+
     def test_return_cannot_disappear_behind_arrival_on_the_same_arrow(self):
         sony = copy.deepcopy(self.maps["sony"])
         event = "event-nwh-eddie-brock-ssu-return"

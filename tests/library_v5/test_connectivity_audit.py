@@ -3,6 +3,8 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from tests.library_v5.graph_baseline import EXPECTED_EDGES, EXPECTED_REASONS
+
 from scripts.library_v5.connectivity_audit import audit_inputs, audit_repository
 
 
@@ -16,17 +18,17 @@ class ConnectivityAuditOracleTests(unittest.TestCase):
         self.assertEqual(report["counts"]["works"], 131)
         # The D&W Wolverine variant boundary removes six unsupported pair
         # projections while retaining the explicit Logan story-link pair.
-        self.assertEqual(report["counts"]["edges"], 356)
-        self.assertEqual(report["counts"]["reasons"], 563)
+        self.assertEqual(report["counts"]["edges"], EXPECTED_EDGES)
+        self.assertEqual(report["counts"]["reasons"], EXPECTED_REASONS)
         self.assertEqual(report["summary"]["verdicts"].get("fail", 0), 0)
         self.assertEqual(report["summary"]["projection"]["edge_pair_mismatches"], 0)
         self.assertEqual(report["summary"]["projection"]["reason_orphans"], 0)
         self.assertEqual(len(report["work_inventory"]), 131)
         self.assertEqual(len({row["work_id"] for row in report["work_inventory"]}), 131)
-        self.assertEqual(len(report["edge_inventory"]), 356)
+        self.assertEqual(len(report["edge_inventory"]), EXPECTED_EDGES)
         self.assertEqual(
             len({(row["source_work_id"], row["target_work_id"]) for row in report["edge_inventory"]}),
-            356,
+            EXPECTED_EDGES,
         )
 
         zero_degree = {

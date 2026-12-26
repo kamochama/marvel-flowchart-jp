@@ -4,6 +4,8 @@ import csv
 import unittest
 from pathlib import Path
 
+from tests.library_v5.graph_baseline import EXPECTED_EDGES, EXPECTED_REASONS
+
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / "data" / "library"
 AUDIT = ROOT / "data" / "content_audit"
@@ -93,7 +95,7 @@ class RelationEvidencePromotionWave013Tests(unittest.TestCase):
 
         edges = rows(DERIVED / "work_edges_all.csv")
         reasons = rows(DERIVED / "work_pair_reasons.csv")
-        self.assertEqual((len(edges), len(reasons)), (356, 563))
+        self.assertEqual((len(edges), len(reasons)), (EXPECTED_EDGES, EXPECTED_REASONS))
 
 
 if __name__ == "__main__":

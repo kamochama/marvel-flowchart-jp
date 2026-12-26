@@ -4,6 +4,8 @@ import copy
 import unittest
 from pathlib import Path
 
+from tests.library_v5.graph_baseline import EXPECTED_EDGES, EXPECTED_REASONS
+
 from scripts.library_v5.connection_inventory import audit_inventory, build_inventory
 from scripts.library_v5.connectivity_audit import audit_repository
 
@@ -17,8 +19,8 @@ class ConnectionInventoryTests(unittest.TestCase):
         inventory = audit_inventory(ROOT)
 
         self.assertEqual(inventory["counts"]["works"], 131)
-        self.assertEqual(inventory["counts"]["edges"], 356)
-        self.assertEqual(inventory["counts"]["reasons"], 563)
+        self.assertEqual(inventory["counts"]["edges"], EXPECTED_EDGES)
+        self.assertEqual(inventory["counts"]["reasons"], EXPECTED_REASONS)
         self.assertEqual(inventory["counts"]["works"], len(inventory["works"]))
         self.assertEqual(inventory["counts"]["edges"], len(inventory["edges"]))
         self.assertEqual(inventory["counts"]["reasons"], len(inventory["reasons"]))
@@ -116,7 +118,7 @@ class ConnectionInventoryTests(unittest.TestCase):
         markdown = render_markdown(audit_inventory(ROOT))
         self.assertIn("## All reasons with exact fact provenance", markdown)
         self.assertIn("| reason_id | source | target | kind | source_facts |", markdown)
-        self.assertGreaterEqual(markdown.count("| `reason-"), 563)
+        self.assertGreaterEqual(markdown.count("| `reason-"), EXPECTED_REASONS)
 
     def test_same_fact_id_in_distinct_tables_keeps_distinct_provenance(self) -> None:
         report = {

@@ -4,11 +4,16 @@
     {"lane_id": "moon", "label_ja": "ムーンナイト", "work_ids": ["moon-knight-2022"]},
     {"lane_id": "wolf", "label_ja": "ウェアウルフ", "work_ids": ["werewolf-by-night-2022"]},
     {"lane_id": "wonder", "label_ja": "ワンダーマン", "work_ids": ["wonder-man-s1-2026"]},
-    {"lane_id": "wonder2", "label_ja": "続報確認中", "work_ids": ["wonder-man-s2-tba"]}
+    {"lane_id": "wonder2", "label_ja": "続報確認中", "work_ids": ["wonder-man-s2-tba"]},
+    {"lane_id": "blonsky", "label_ja": "アボミネーション", "work_ids": ["the-incredible-hulk-2008", "shang-chi-and-the-legend-of-the-ten-rings-2021", "she-hulk-attorney-at-law-2022"]}
   ],
   "sequels": [],
   "links": [
     {"source": "avengers-endgame-2019", "target": "eternals-2021", "fact_kind": "story_link", "explanation_ja": "大きな戦いの後の世界を知る参考。"}
+  ],
+  "character_links": [
+    {"source": "the-incredible-hulk-2008", "target": "shang-chi-and-the-legend-of-the-ten-rings-2021", "entities": ["entity-emil-blonsky"], "explanation_ja": "ハルクと戦ったアボミネーションが、マカオの闘技場でウォンと対戦する。"},
+    {"source": "shang-chi-and-the-legend-of-the-ten-rings-2021", "target": "she-hulk-attorney-at-law-2022", "entities": ["entity-emil-blonsky"], "explanation_ja": "マカオでの試合が、ジェニファーの担当するブロンスキーの仮釈放審理に関わってくる。"}
   ],
   "crossovers": [],
   "comparisons": [],

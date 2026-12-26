@@ -173,11 +173,16 @@ def compare_maps(root: Path, maps: dict) -> dict:
             details[key].update(state="comparison", compared_in=sorted(common))
     backlog = read_table(root / "data/map_pilot/pending_connections.csv", "reason_id")
     tracked = check_pending(reasons, details, backlog)
+    appearances = read_table(root / "data/library/appearances.csv", "appearance_id")
+    represented = {row["work_id"] for row in appearances.values() if row["verification_status"] != "superseded"}
+    gaps = sorted(works.keys() - represented)
     summary = {
+        "works_with_appearances": len(works) - len(gaps),
         "character_routes": check_character_routes(root, reasons, details, by_pair),
         "pending_connections": tracked,
         "works": len(works), "works_on_maps": sum(bool(value) for value in works.values()),
         "pairs": len(pairs), "pairs_on_maps": sum(bool(row["maps"]) for row in pairs.values()),
         "reasons": len(details), "reason_states": dict(Counter(row["state"] for row in details.values())),
     }
-    return {"summary": summary, "works": works, "pairs": pairs, "reasons": details}
+    return {"summary": summary, "works": works, "works_without_appearances": gaps,
+            "pairs": pairs, "reasons": details}

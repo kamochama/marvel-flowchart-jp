@@ -56,3 +56,13 @@ PR #127 時点の未判定394件のうち、14件を11本の線に採用した�
 - [マットの出演歴](https://www.disneyplus.com/en-gb/explore/articles/daredevil-born-again-cast-guide)から『ノー・ウェイ・ホーム』での弁護が他作品の前提とは判断できない。[ウルヴァリンの過去](https://www.20thcenturystudios.com/movies/x-men-origins-wolverine)や[ローガンの近未来](https://www.20thcenturystudios.com/movies/logan)も公開順だけで結ばない。ほかの保留を含む個別の判断は[保留一覧](character_holds.csv)に記載。
 
 『シークレット・ウォーズ』の予習では、仮接続を外すと届かない作品すべてに「仮接続」を付ける。通常線でも届く作品は通常表示を優先する。
+
+## PR #129 後の出演登録の点検
+
+全131作品のうち、出演登録のある作品は67作品だった。地図の検査用ビルドで生成する `coverage.json` に、廃止済みの行を除いた登録作品数 `summary.works_with_appearances` と未登録作品の ID 一覧 `works_without_appearances` を追加した。出演登録が1件以上あっても、登場人物全員の網羅は保証されない。
+
+[D23のマカオの試合解説](https://d23.com/exploring-shang-chis-ties-to-the-larger-mcu/)と[シー・ハルクの人物紹介](https://d23.com/meet-the-characters-of-disneys-she-hulk-attorney-at-law/)に基づき、エミル・ブロンスキーの出演を3作品に登録した。[試合とドラマの接点](https://www.thewrap.com/she-hulk-when-is-it-set-mcu-timeline/)を踏まえ、ハルクからシャン・チーを経てシー・ハルクへたどる。作品全体の時系列は断定しない。
+
+登録後は68作品に出演記録があり、63作品は未登録。DBは358組・566理由、地図は165組。ハルクとシー・ハルクの組には既にブルースの理由があり、3件の新しい共有理由で増えた組は2組。検査の基準値は `tests/library_v5/graph_baseline.py` に集約した。
+
+次の調査候補は『エンドゲーム』から[ガーディアンズ第3作](https://marvel.disney.co.jp/movie/gog-vol3)への接点。ガモーラの個体の区別と、ホリデー特番を経由する経路を確認する。『ラブ＆サンダー』への人物線と、サムのドラマを経由する『ブレイブ・ニュー・ワールド』への経路は既にある。
