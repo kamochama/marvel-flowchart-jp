@@ -121,3 +121,17 @@ class ConnectionGuardTests(unittest.TestCase):
         marvels["edges"] = [e for e in marvels["edges"] if e["source_work_id"] != "wandavision-2021"]
         with self.assertRaisesRegex(ValueError, "review disconnected character: .*wandavision-2021-the-marvels"):
             compare_maps(ROOT, dict(self.maps, marvels=marvels))
+
+    def test_ensemble_cast_has_reviewed_appearances_and_no_endgame_shortcut(self):
+        report = compare_maps(ROOT, self.maps)
+        for film in ("ant-man-2015", "ant-man-and-the-wasp-2018", "ant-man-and-the-wasp-quantumania-2023",
+                     "guardians-of-the-galaxy-2014", "guardians-of-the-galaxy-vol-2-2017",
+                     "the-guardians-of-the-galaxy-holiday-special-2022", "guardians-of-the-galaxy-vol-3-2023"):
+            self.assertGreaterEqual(report["appearance_coverage"][film]["source_verified"], 3, film)
+        coverage = report["appearance_coverage"]
+        self.assertEqual(set(coverage), set(report["works"]))
+        self.assertEqual(sorted(k for k, v in coverage.items() if not v), report["works_without_appearances"])
+        shortcut = report["pairs"]["edge-avengers-endgame-2019-guardians-of-the-galaxy-vol-3-2023"]
+        self.assertFalse(shortcut["maps"])
+        self.assertEqual(report["reasons"]["reason-avengers-endgame-2019-guardians-of-the-galaxy-vol-3-2023"
+                                          "-shared-entity-entity-peter-quill"]["route_check"], "indirect")

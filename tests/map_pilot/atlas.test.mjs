@@ -710,6 +710,11 @@ for (const [slug, target, expected] of [
     'lore:avengers-endgame-2019:ant-man-and-the-wasp-quantumania-2023']],
   ['space', 'avengers-endgame-2019', ['story:thor-the-dark-world-2013:guardians-of-the-galaxy-2014', guardians, battle,
     'assembly:guardians-of-the-galaxy-vol-2-2017:avengers-infinity-war-2018']],
+  ['space', 'the-guardians-of-the-galaxy-holiday-special-2022', [
+    'story:thor-the-dark-world-2013:guardians-of-the-galaxy-2014', guardians,
+    'story:guardians-of-the-galaxy-vol-2-2017:the-guardians-of-the-galaxy-holiday-special-2022',
+    'character_link:avengers-endgame-2019:thor-love-and-thunder-2022',
+    'character_link:thor-love-and-thunder-2022:the-guardians-of-the-galaxy-holiday-special-2022']],
   ['space', 'guardians-of-the-galaxy-vol-3-2023', ['story:thor-the-dark-world-2013:guardians-of-the-galaxy-2014', guardians,
     'story:guardians-of-the-galaxy-vol-2-2017:the-guardians-of-the-galaxy-holiday-special-2022',
     'story:the-guardians-of-the-galaxy-holiday-special-2022:guardians-of-the-galaxy-vol-3-2023']],

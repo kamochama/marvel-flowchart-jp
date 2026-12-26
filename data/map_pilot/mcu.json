@@ -26,7 +26,7 @@
   "character_links": [
     {"source": "the-avengers-2012", "target": "thor-the-dark-world-2013", "entities": ["entity-x-55e230260e", "entity-x-7250204b23"], "explanation_ja": "ニューヨーク決戦を終え、ソーはロキをアスガルドに連れ帰る。"},
     {"source": "avengers-age-of-ultron-2015", "target": "thor-ragnarok-2017", "entities": ["entity-x-50a34df778", "entity-x-7250204b23"], "explanation_ja": "ウルトロンとの戦いを最後に姿を消したハルクと、ソーが惑星サカールで再会する。"},
-    {"source": "avengers-endgame-2019", "target": "thor-love-and-thunder-2022", "entities": ["entity-x-7250204b23"], "explanation_ja": "決戦の後、ガーディアンズと旅に出たソーのその後を追う。"}
+    {"source": "avengers-endgame-2019", "target": "thor-love-and-thunder-2022", "entities": ["entity-x-7250204b23", "entity-peter-quill", "entity-drax"], "explanation_ja": "決戦の後、ガーディアンズと旅に出たソーのその後を追う。"}
   ],
   "crossovers": [],
   "comparisons": [],
