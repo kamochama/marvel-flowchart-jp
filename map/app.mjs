@@ -1,5 +1,5 @@
-import { createRouteResolver } from './route.mjs?v=c87cf0740e5b';
-import { mountWatch } from './watch.mjs?v=c87cf0740e5b';
+import { createRouteResolver } from './route.mjs?v=475a6057f623';
+import { mountWatch } from './watch.mjs?v=475a6057f623';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const kinds = {

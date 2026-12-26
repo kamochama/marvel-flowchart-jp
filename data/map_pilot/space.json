@@ -3,7 +3,7 @@
     {"lane_id": "team", "label_ja": "アベンジャーズ", "work_ids": ["avengers-infinity-war-2018", "avengers-endgame-2019"]},
     {"lane_id": "crew", "label_ja": "ガーディアンズ", "work_ids": ["guardians-of-the-galaxy-2014", "guardians-of-the-galaxy-vol-2-2017", "the-guardians-of-the-galaxy-holiday-special-2022", "guardians-of-the-galaxy-vol-3-2023"]},
     {"lane_id": "groot", "label_ja": "グルートの短編", "work_ids": ["i-am-groot-s1-2022", "i-am-groot-s2-2023"]},
-    {"lane_id": "asgard", "label_ja": "アスガルド", "work_ids": ["thor-the-dark-world-2013"]}
+    {"lane_id": "asgard", "label_ja": "アスガルド", "work_ids": ["thor-the-dark-world-2013", "thor-love-and-thunder-2022"]}
   ],
   "sequels": [
     {"fact_id": "work-relation-guardians-of-the-galaxy-2014-guardians-of-the-galaxy-vol-2-2017-sequel", "explanation_ja": "仲間になったガーディアンズを引き続き追う。"},
@@ -16,6 +16,10 @@
     {"source": "guardians-of-the-galaxy-vol-2-2017", "target": "i-am-groot-s1-2022", "fact_kind": "story_link", "side_story": true, "explanation_ja": "ベビー・グルートに注目した短編。視聴の寄り道で、出来事の前後は示しません。"},
     {"source": "i-am-groot-s1-2022", "target": "i-am-groot-s2-2023", "fact_kind": "sequel", "explanation_ja": "グルートの冒険が第2シーズンへ続く。"},
     {"source": "thor-the-dark-world-2013", "target": "guardians-of-the-galaxy-2014", "fact_kind": "story_link", "explanation_ja": "アスガルドからエーテルを託されたコレクターを、ガーディアンズも訪ねる。"}
+  ],
+  "character_links": [
+    {"source": "avengers-endgame-2019", "target": "thor-love-and-thunder-2022", "entities": ["entity-x-7250204b23", "entity-peter-quill", "entity-drax"], "explanation_ja": "決戦の後、ガーディアンズと旅に出たソーのその後を追う。"},
+    {"source": "thor-love-and-thunder-2022", "target": "the-guardians-of-the-galaxy-holiday-special-2022", "entities": ["entity-peter-quill", "entity-drax", "entity-nebula", "entity-mantis"], "explanation_ja": "ソーと旅をしていた仲間たち。特番ではドラックスとマンティスがクイルのためにクリスマスの贈り物を探す。"}
   ],
   "crossovers": [],
   "comparisons": [],
