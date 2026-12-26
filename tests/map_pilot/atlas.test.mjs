@@ -653,6 +653,9 @@ for (const [slug, target, expected] of [
   ['frank', 'the-punisher-s2-2019', ['sequel:daredevil-s1-2015:daredevil-s2-2016',
     'spinoff:daredevil-s2-2016:the-punisher-s1-2017', 'sequel:the-punisher-s1-2017:the-punisher-s2-2019']],
   ['legacy_films', 'blade-mcu-tba-tba', []],
+  ['other_mcu', 'she-hulk-attorney-at-law-2022', [
+    'character_link:the-incredible-hulk-2008:shang-chi-and-the-legend-of-the-ten-rings-2021',
+    'character_link:shang-chi-and-the-legend-of-the-ten-rings-2021:she-hulk-attorney-at-law-2022']],
   ['legacy_tv', 'runaways-20172019', ['assembly:cloak-dagger-20182019:runaways-20172019']],
   ['future', 'spider-man-brand-new-day-2026-07-31', [
     'character_link:the-punisher-one-last-kill-2026-05-12:spider-man-brand-new-day-2026-07-31']],

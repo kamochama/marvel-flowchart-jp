@@ -1,7 +1,7 @@
 # Marvel explicit relation inventory
 
 Summary: `{"active": 162, "legacy_seed": 83, "source_verified": 79, "superseded": 3, "total": 165}`
-Graph: `{"edges": 356, "reasons": 563, "works": 131}`
+Graph: `{"edges": 358, "reasons": 566, "works": 131}`
 
 Coverage: `{"duplicate_relation_ids": [], "extra_explicit_relation_reasons": [], "missing_relation_ids": [], "projection_mismatches": 0, "reason_orphans": 0, "relation_reason_certainty": [], "relation_reason_direction": [], "relation_reason_duplicate": [], "relation_reason_edge": [], "relation_reason_edge_duplicate": [], "relation_reason_id": [], "relation_reason_missing": [], "relation_reason_notes": [], "relation_reason_status": [], "relation_reason_support": [], "review_missing_evidence": [], "source_verified_missing_evidence": [], "source_verified_missing_qualifying_evidence": [], "source_verified_missing_review": [], "source_verified_missing_source": [], "superseded_reason_orphans": []}`
 

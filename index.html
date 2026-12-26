@@ -7000,11 +7000,14 @@ if(flowchartReady)render();
     }
     const edgeByKey=new Map(EDGES.map(edge=>[edgeKey(edge),edge]));
     const limitToScope=baseState.scopeMode==='previous1';
-    // Chart selection keeps explicit work-relation predecessors visible even
-    // when the preparation tier classifies their legacy evidence as reference-level.
+    // Preserve strong predecessors even beyond a reference-level story link.
+    // baseState already excludes shortcuts and respects the selected scope.
     // The watch-plan builder still applies its own importance filter.
     const chartStoryBackEdges=mode==='complete' ? new Set() : new Set(
-      [...(baseState.backEdges||[])].filter(key=>hasExplicitWorkRelationReason(edgeByKey.get(key)))
+      [...(baseState.backEdges||[])].filter(key=>{
+        const edge=edgeByKey.get(key);
+        return edge && (hasExplicitWorkRelationReason(edge) || edgeRank(edge)>=3);
+      })
     );
     for(const key of chartStoryBackEdges){
       const edge=edgeByKey.get(key);
@@ -7016,6 +7019,14 @@ if(flowchartReady)render();
     }
     const baseBackKeys=new Set([...(baseState.backEdges||[]),...(baseState.contextEdges||[])]);
     const scopedBackEdges=new Set([...tierBackEdges,...chartStoryBackEdges].filter(key=>!limitToScope||baseBackKeys.has(key)));
+    // A plan may include both endpoints of a shortcut suppressed by the chart.
+    // Do not reinsert that direct character edge when merging the tier.
+    for(const key of tierBackEdges){
+      const edge=edgeByKey.get(key);
+      if(edge?.type_en==='shared character/entity' && goals.includes(edge.target) && !baseBackKeys.has(key)){
+        scopedBackEdges.delete(key);
+      }
+    }
     if(baseState.combineMode==='and'&&baseState.ctx){
       for(const key of [...scopedBackEdges]){
         const edge=edgeByKey.get(key);

@@ -3,6 +3,8 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from tests.library_v5.graph_baseline import EXPECTED_EDGES, EXPECTED_REASONS
+
 from scripts.library_v5.explicit_relation_inventory import (
     _markdown,
     _disposition,
@@ -55,7 +57,7 @@ class ExplicitRelationInventoryTests(unittest.TestCase):
 
     def test_graph_topology_matches_audited_baseline(self) -> None:
         report = build_inventory(ROOT)
-        self.assertEqual(report["graph"], {"works": 131, "edges": 356, "reasons": 563})
+        self.assertEqual(report["graph"], {"works": 131, "edges": EXPECTED_EDGES, "reasons": EXPECTED_REASONS})
         self.assertEqual(report["coverage"]["projection_mismatches"], 0)
         self.assertEqual(report["coverage"]["reason_orphans"], 0)
 

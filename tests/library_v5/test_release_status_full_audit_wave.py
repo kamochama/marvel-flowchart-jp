@@ -1,7 +1,9 @@
 import csv
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
+
+from tests.library_v5.graph_baseline import EXPECTED_EDGES, EXPECTED_REASONS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,8 +32,8 @@ class ReleaseStatusFullAuditWaveTests(unittest.TestCase):
     def test_release_status_audit_does_not_change_graph_export_shape(self):
         export = json.loads((ROOT / "data/derived/flowchart.json").read_text(encoding="utf-8"))
         self.assertEqual(len(export["nodes"]), 131)
-        self.assertEqual(len(export["edges"]), 356)
-        self.assertEqual(len(export["reasons"]), 563)
+        self.assertEqual(len(export["edges"]), EXPECTED_EDGES)
+        self.assertEqual(len(export["reasons"]), EXPECTED_REASONS)
 
 
 if __name__ == "__main__":
