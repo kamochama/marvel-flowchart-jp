@@ -331,7 +331,7 @@ body:has(.watch-dialog[open]) { overflow: hidden; }
   }
   .map-zoom [aria-current="true"] { color: var(--path); background: #102334; border-color: #377ba1; }
   .map-percent { min-width: 3.2em; font-variant-numeric: tabular-nums; }
-  .map-stage { overflow: clip; margin-inline: auto; }
+  .map-stage { overflow: clip; margin-inline: auto; transform-origin: top left; }
   .map-board { transform-origin: top left; }
 }
 @media (max-width: 680px), (pointer: coarse) {

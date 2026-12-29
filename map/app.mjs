@@ -1,5 +1,5 @@
-import { createRouteResolver } from './route.mjs?v=5718109fcd2a';
-import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=5718109fcd2a';
+import { createRouteResolver } from './route.mjs?v=7a086c8a1f52';
+import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=7a086c8a1f52';
 
 const SVG = 'http://www.w3.org/2000/svg';
 // Key the overview palette by series so inserting a lane cannot recolour the others.
@@ -480,22 +480,22 @@ function createLocator(doc, shell, frame, buttons) {
   shell.append(panel);
   let width, height, scale, selectedCard;
   function rect(node, x, y, w, h) {
-    node.setAttribute('x', String(x));
-    node.setAttribute('y', String(y));
-    node.setAttribute('width', String(w));
-    node.setAttribute('height', String(h));
+    setChanged(node, 'x', x);
+    setChanged(node, 'y', y);
+    setChanged(node, 'width', w);
+    setChanged(node, 'height', h);
   }
   function update() {
     if (panel.hidden || !scale) return;
     const card = selectedCard?.getBoundingClientRect();
-    const bounds = frame.getBoundingClientRect();
+    const bounds = card && frame.getBoundingClientRect();
     const overlap = card && card.right > bounds.right - panel.offsetWidth - 16 && card.left < bounds.right &&
       card.top < bounds.top + panel.offsetHeight + 16 && card.bottom > bounds.top;
-    setChanged(panel, 'data-side', overlap ? 'left' : 'right');
     const w = Math.min(width, frame.clientWidth / scale);
     const h = Math.min(height, frame.clientHeight / scale);
     rect(viewport, Math.max(0, Math.min(width - w, frame.scrollLeft / scale)),
       Math.max(0, Math.min(height - h, frame.scrollTop / scale)), w, h);
+    setChanged(panel, 'data-side', overlap ? 'left' : 'right');
   }
   frame.addEventListener('scroll', update, {passive: true});
   toggle.addEventListener('click', () => {
@@ -1084,6 +1084,21 @@ export function mountMap(root, graph, initialWork = null) {
   function flushZoom() {
     if (!pendingZoom) return;
     const {value, anchor, x, y} = pendingZoom;
+    if (pinch?.viewport && anchor === pinch) {
+      // Keep the scroll extent and layout fixed while the fingers move.
+      // Clamp to the same centered margins and scroll limits as the final stage.
+      const {left, top, w, h, fullWidth, fullHeight, originX, originY} = pinch.viewport;
+      const sw = Math.ceil(width * value), sh = Math.ceil(height * value);
+      const fits = sw <= fullWidth && sh <= fullHeight;
+      const offset = (position, size, space) => size <= space
+        ? (space - size) / 2 : Math.max(space - size, Math.min(0, position));
+      const dx = offset(x - left - anchor.x * value, sw, fits ? fullWidth : w) - originX;
+      const dy = offset(y - top - anchor.y * value, sh, fits ? fullHeight : h) - originY;
+      stage.style.setProperty('transform', `translate(${dx}px, ${dy}px) scale(${value / scale})`);
+      pinch.last = pendingZoom;
+      pendingZoom = null;
+      return;
+    }
     zoom(value);
     const rect = board.getBoundingClientRect();
     frame.scrollLeft += rect.left + anchor.x * scale - x;
@@ -1115,15 +1130,27 @@ export function mountMap(root, graph, initialWork = null) {
     queueZoom(currentScale * 1.2 ** -ticks, pendingZoom?.anchor ?? boardPoint(clientX, clientY), clientX, clientY);
   }, { passive: false });
 
+  function finishPinch() {
+    if (!pinch) return;
+    const last = pendingZoom ?? pinch.last;
+    pinch = null;
+    stage.style.setProperty('transform', '');
+    stage.style.setProperty('will-change', '');
+    frame.style.setProperty('overflow-x', '');
+    frame.style.setProperty('overflow-y', '');
+    pendingZoom = last;
+    flushZoom();
+  }
   function gesture(event) {
     if (event.touches.length === 1 && event.type === 'touchstart') ignoreClickUntil = 0;
     if (!zoomable || event.touches.length !== 2 || event.type === 'touchcancel') {
-      if (pinch) flushZoom();
-      if (pinch && event.type === 'touchend') {
+      const ending = pinch && event.type === 'touchend';
+      finishPinch();
+      frame.removeEventListener('touchmove', gesture);
+      if (ending) {
         ignoreClickUntil = Date.now() + 500;
         if (fitted) frame.scrollIntoView?.({ block: 'nearest' });
       }
-      pinch = null;
       return;
     }
     if (event.cancelable) event.preventDefault();
@@ -1133,12 +1160,27 @@ export function mountMap(root, graph, initialWork = null) {
     const x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
     if (!pinch) {
       flushZoom();
-      pinch = { distance, scale, ...boardPoint(x, y) };
+      const rect = board.getBoundingClientRect();
+      pinch = {distance, scale, x:(x - rect.left) / scale, y:(y - rect.top) / scale};
+      if (frame.clientWidth && frame.clientHeight) {
+        const {left, top, width: fullWidth, height: fullHeight} = frame.getBoundingClientRect();
+        pinch.viewport = {left, top, w:frame.clientWidth, h:frame.clientHeight,
+          fullWidth, fullHeight,
+          originX:rect.left - left, originY:rect.top - top};
+        // A transformed stage can introduce scrollbars and shift auto margins.
+        // Keep the original scrollport until the final size is committed.
+        const horizontal = frame.scrollWidth > frame.clientWidth;
+        const verticalScroll = frame.scrollHeight > frame.clientHeight;
+        frame.style.setProperty('overflow-x', horizontal ? 'scroll' : 'hidden');
+        frame.style.setProperty('overflow-y', verticalScroll ? 'scroll' : 'hidden');
+        stage.style.setProperty('will-change', 'transform');
+      }
+      frame.addEventListener('touchmove', gesture, {passive:false});
       return;
     }
     queueZoom(pinch.scale * distance / pinch.distance, pinch, x, y);
   }
-  for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  for (const name of ['touchstart', 'touchend', 'touchcancel']) {
     frame.addEventListener(name, gesture, { passive: false });
   }
   frame.addEventListener('click', event => {
@@ -1266,6 +1308,7 @@ export function mountMap(root, graph, initialWork = null) {
   }
 
   function draw() {
+    finishPinch();
     flushZoom();
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
