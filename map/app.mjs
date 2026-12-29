@@ -1,5 +1,5 @@
-import { createRouteResolver } from './route.mjs?v=73c7cc19be64';
-import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=73c7cc19be64';
+import { createRouteResolver } from './route.mjs?v=5718109fcd2a';
+import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=5718109fcd2a';
 
 const SVG = 'http://www.w3.org/2000/svg';
 // Key the overview palette by series so inserting a lane cannot recolour the others.
@@ -86,12 +86,21 @@ function routeCurve(from, to, bendStart, bendEnd) {
 
 function clearsCards(curve, cards) {
   const [a, b, c, d] = curve;
+  // A cubic stays within its control points' bounding box. Keep a small
+  // margin for rounding at the boundaries of horizontal/vertical segments.
+  const left = Math.min(a[0], b[0], c[0], d[0]) - 1e-6;
+  const right = Math.max(a[0], b[0], c[0], d[0]) + 1e-6;
+  const top = Math.min(a[1], b[1], c[1], d[1]) - 1e-6;
+  const bottom = Math.max(a[1], b[1], c[1], d[1]) + 1e-6;
+  const nearby = cards.filter(box => box.right >= left && box.left <= right &&
+    box.bottom >= top && box.top <= bottom);
+  if (!nearby.length) return true;
   for (let i = 1; i < 100; i++) {
     const t = i / 100;
     const u = 1 - t;
     const at = axis => u ** 3 * a[axis] + 3 * u * u * t * b[axis] + 3 * u * t * t * c[axis] + t ** 3 * d[axis];
     const x = at(0), y = at(1);
-    if (cards.some(box => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) return false;
+    if (nearby.some(box => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) return false;
   }
   return true;
 }
@@ -446,6 +455,10 @@ function phoneMenu(doc, shell, watch, fit, reset, milestones) {
   return close;
 }
 
+function setChanged(node, name, value) {
+  if (node.getAttribute(name) !== String(value)) node.setAttribute(name, String(value));
+}
+
 function createLocator(doc, shell, frame, buttons) {
   const panel = element(doc, 'aside', 'map-locator');
   const toggle = element(doc, 'button', 'locator-toggle', '現在地');
@@ -478,7 +491,7 @@ function createLocator(doc, shell, frame, buttons) {
     const bounds = frame.getBoundingClientRect();
     const overlap = card && card.right > bounds.right - panel.offsetWidth - 16 && card.left < bounds.right &&
       card.top < bounds.top + panel.offsetHeight + 16 && card.bottom > bounds.top;
-    panel.setAttribute('data-side', overlap ? 'left' : 'right');
+    setChanged(panel, 'data-side', overlap ? 'left' : 'right');
     const w = Math.min(width, frame.clientWidth / scale);
     const h = Math.min(height, frame.clientHeight / scale);
     rect(viewport, Math.max(0, Math.min(width - w, frame.scrollLeft / scale)),
@@ -512,8 +525,8 @@ function createLocator(doc, shell, frame, buttons) {
       selectedCard = buttons.get(id);
       update();
       for (const [key, dot] of dots) {
-        dot.setAttribute('data-selected', String(key === id));
-        dot.setAttribute('data-lit', String(lit.has(key)));
+        setChanged(dot, 'data-selected', key === id);
+        setChanged(dot, 'data-lit', lit.has(key));
       }
     },
   };
@@ -1020,9 +1033,12 @@ export function mountMap(root, graph, initialWork = null) {
   let zoomable = false, scale = 1, minimum = 1, fitted = !phoneWidth.matches;
   let width = 0, height = 0, pinch = null, ignoreClickUntil = 0;
 
+  let pendingZoom = null, zoomScheduled = false;
+  const clampScale = value => Math.max(minimum, Math.min(3, value));
   function zoom(value) {
+    pendingZoom = null;
     hidePeek();
-    scale = Math.max(minimum, Math.min(3, value));
+    scale = clampScale(value);
     fitted = scale === minimum;
     toggleZoom.textContent = fitted ? '作品を拡大' : '全体を見る';
     toggleZoom.hidden = fitted && minimum === 1;
@@ -1065,28 +1081,44 @@ export function mountMap(root, graph, initialWork = null) {
     const rect = board.getBoundingClientRect();
     return { x: (x - rect.left) / scale, y: (y - rect.top) / scale };
   }
-  function zoomAt(value, anchor, x, y) {
+  function flushZoom() {
+    if (!pendingZoom) return;
+    const {value, anchor, x, y} = pendingZoom;
     zoom(value);
     const rect = board.getBoundingClientRect();
     frame.scrollLeft += rect.left + anchor.x * scale - x;
     frame.scrollTop += rect.top + anchor.y * scale - y;
+  }
+  function queueZoom(value, anchor, x, y) {
+    pendingZoom = {value: clampScale(value), anchor, x, y};
+    if (!doc.defaultView.requestAnimationFrame) return flushZoom();
+    if (zoomScheduled) return;
+    zoomScheduled = true;
+    doc.defaultView.requestAnimationFrame(() => {
+      zoomScheduled = false;
+      flushZoom();
+    });
   }
   frame.addEventListener('wheel', event => {
     if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey
         || event.shiftKey || event.altKey || pinch) return;
     const { deltaMode, deltaY, deltaX, clientX, clientY } = event;
     if (!deltaY || Math.abs(deltaX) > Math.abs(deltaY)) return;
-    if (deltaY > 0 ? fitted : scale === 3) return;
+    const currentScale = pendingZoom?.value ?? scale;
+    if (deltaY > 0 ? currentScale === minimum : currentScale === 3) return;
     event.preventDefault();
     // One typical wheel tick is three lines or about 100 CSS pixels.
     const unit = deltaMode === 1 ? 1 / 3 : deltaMode === 2 ? 1 : 1 / 100;
     const ticks = Math.max(-1, Math.min(1, deltaY * unit));
-    zoomAt(scale * 1.2 ** -ticks, boardPoint(clientX, clientY), clientX, clientY);
+    // Accumulate every tick. A moving pointer needs a fresh anchor.
+    if (pendingZoom && (pendingZoom.x !== clientX || pendingZoom.y !== clientY)) flushZoom();
+    queueZoom(currentScale * 1.2 ** -ticks, pendingZoom?.anchor ?? boardPoint(clientX, clientY), clientX, clientY);
   }, { passive: false });
 
   function gesture(event) {
     if (event.touches.length === 1 && event.type === 'touchstart') ignoreClickUntil = 0;
     if (!zoomable || event.touches.length !== 2 || event.type === 'touchcancel') {
+      if (pinch) flushZoom();
       if (pinch && event.type === 'touchend') {
         ignoreClickUntil = Date.now() + 500;
         if (fitted) frame.scrollIntoView?.({ block: 'nearest' });
@@ -1100,10 +1132,11 @@ export function mountMap(root, graph, initialWork = null) {
     const distance = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
     const x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
     if (!pinch) {
+      flushZoom();
       pinch = { distance, scale, ...boardPoint(x, y) };
       return;
     }
-    zoomAt(pinch.scale * distance / pinch.distance, pinch, x, y);
+    queueZoom(pinch.scale * distance / pinch.distance, pinch, x, y);
   }
   for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
     frame.addEventListener(name, gesture, { passive: false });
@@ -1197,7 +1230,43 @@ export function mountMap(root, graph, initialWork = null) {
     if (event.target === board && !dragged) select(null);
   });
 
+  let geometry;
+  function layoutPaths(outer) {
+    const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
+    // Scrolling translates the board and every card together. Only changes
+    // relative to the board affect routing, including moves of unrelated obstacles.
+    if (geometry && geometry.vertical === vertical &&
+        geometry.outer.width === outer.width && geometry.outer.height === outer.height) {
+      const previous = geometry.outer;
+      let same = true;
+      for (const [id, box] of boxes) {
+        const old = geometry.boxes.get(id);
+        if (old.left - previous.left !== box.left - outer.left ||
+            old.top - previous.top !== box.top - outer.top ||
+            old.width !== box.width || old.height !== box.height) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
+    lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
+    locator?.layout(outer, boxes);
+    const usedTracks = [];
+    for (const edge of graph.edges) {
+      const sources = incoming.get(edge.target_work_id);
+      const fraction = (sources.indexOf(edge.source_work_id) + 1) / (sources.length + 1);
+      const source = boxes.get(edge.source_work_id);
+      const target = boxes.get(edge.target_work_id);
+      const obstacles = [...boxes.values()].filter(box => box !== source && box !== target);
+      const d = edgePath(source, target, outer, vertical, fraction, obstacles, usedTracks);
+      paths.get(edge.edge_id).setAttribute('d', d);
+    }
+    geometry = {outer, boxes, vertical};
+  }
+
   function draw() {
+    flushZoom();
     if (vertical !== phoneWidth.matches) {
       vertical = phoneWidth.matches;
       if (!vertical) closeMenu?.();
@@ -1254,19 +1323,7 @@ export function mountMap(root, graph, initialWork = null) {
       ? (overflow ? '下へたどる ↓　左右に動かして系列を見る ↔' : '下へたどる ↓')
       : '右へたどる →';
     if (!outer.width || !outer.height) return;
-    lines.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
-    const usedTracks = [];
-    const boxes = new Map([...buttons].map(([id, button]) => [id, button.getBoundingClientRect()]));
-    locator?.layout(outer, boxes);
-    for (const edge of graph.edges) {
-      const sources = incoming.get(edge.target_work_id);
-      const fraction = (sources.indexOf(edge.source_work_id) + 1) / (sources.length + 1);
-      const source = boxes.get(edge.source_work_id);
-      const target = boxes.get(edge.target_work_id);
-      const obstacles = [...boxes.values()].filter(box => box !== source && box !== target);
-      const d = edgePath(source, target, outer, vertical, fraction, obstacles, usedTracks);
-      paths.get(edge.edge_id).setAttribute('d', d);
-    }
+    layoutPaths(outer);
     zoom(fitted ? minimum : scale);
   }
 
@@ -1325,20 +1382,20 @@ export function mountMap(root, graph, initialWork = null) {
     const litEdges = new Set(route.edgeIds);
     board.setAttribute('data-has-selection', String(Boolean(id || guided)));
     for (const [key, node] of buttons) {
-      node.setAttribute('aria-pressed', String(key === id));
-      node.setAttribute('data-lit', String(litWorks.has(key)));
+      setChanged(node, 'aria-pressed', key === id);
+      setChanged(node, 'data-lit', litWorks.has(key));
       if (guided && litWorks.has(key)) {
         const number = key === starter.goal ? 'G' : String(starter.ids.indexOf(key) + 1);
         node.setAttribute('data-starter-step', number);
         node.style.setProperty('--starter-step', '"' + number + '"');
       } else node.removeAttribute('data-starter-step');
       const emphasis = litWorks.has(key) ? 'route' : id === null && junctions.has(key) ? 'junction' : 'none';
-      node.setAttribute('data-emphasis', emphasis);
+      setChanged(node, 'data-emphasis', emphasis);
     }
     const dim = [], lit = [];
     for (const [key, path] of paths) {
       const active = litEdges.has(key);
-      path.setAttribute('data-lit', String(active));
+      setChanged(path, 'data-lit', active);
       (active ? lit : dim).push(path);
     }
     // SVG paints later paths on top. Preserve the original order within each group.
