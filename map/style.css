@@ -1020,3 +1020,52 @@ body:has(.page-heading[data-focus]) { max-width: none; padding: 0; }
 .map-lines [data-kind="preview"][data-lit="true"] { stroke-width: 4; filter: drop-shadow(0 0 4px #b652ff); }
 .map-legend .legend-preview { color: #cd9cff; }
 .map-legend .legend-preview::before { border-top-style: dashed; }
+
+/* First visit and optional in-map walkthrough. */
+.watch-dialog.welcome {
+  width: min(29rem, 94vw); max-height: 94dvh; margin: auto; border-radius: 1.25rem;
+  border-color: #415473; background: radial-gradient(ellipse at 94% 0, #302959, transparent 52%), #0a1221;
+}
+.welcome .watch-body { padding: clamp(1rem, 4vw, 1.65rem); }
+.welcome-kicker { color: var(--path); font-size: .72rem; letter-spacing: .16em; font-weight: 800; }
+.welcome h2 { font-size: clamp(1.5rem, 6vw, 2rem); margin-bottom: 0; }
+.welcome p { color: #c8d5e6; font-size: .94rem; line-height: 1.7; margin-bottom: 1.2rem; }
+.welcome button {
+  display: flex; justify-content: space-between; align-items: center; text-align: left;
+  padding: .85rem 1rem; background: #142237; border-color: #324764; font-weight: 700;
+}
+.welcome small { display: block; margin-top: .25rem; color: #bdcce2; font-weight: 400; font-size: .8rem; }
+.welcome-arrow { font-size: 1.5rem; color: var(--path); margin-left: .45rem; }
+.welcome .welcome-search { background: #103045; border-color: #34718c; }
+.welcome .welcome-tour { background: transparent; border-color: transparent; justify-content: center; color: var(--path); padding: .3rem; }
+.welcome button:focus-visible, .map-tour button:focus-visible { outline: 2px solid var(--path); outline-offset: 2px; }
+.help-dialog .about-map { padding: .3rem 0; }
+.help-dialog .help-tour { background: #103045; color: var(--path); }
+.map-tour:not([hidden]) {
+  position: absolute; z-index: 5; top: .65rem; left: .65rem; width: min(23rem, 100% - 1.3rem);
+  display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center;
+  padding: .75rem; border-radius: 1rem; border: 1px solid #447188; background: #0b1728;
+  box-shadow: 0 .5rem 1.2rem #0006; max-height: 85dvh; overflow: auto;
+}
+.tour-copy { grid-column: 1 / -1; font-size: .84rem; line-height: 1.5; color: #d5e0f2; }
+.tour-copy strong { display: block; color: var(--path); margin-bottom: .2rem; font-size: .95rem; }
+.map-tour button { min-height: 44px; border-radius: .65rem; font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; }
+.tour-next { color: #051126; background: var(--path); border: none; }
+.tour-exit { color: var(--ink); background: transparent; border: 1px solid var(--rule); padding-inline: .85rem; }
+.map-shell[data-tour="2"] .map-tour {
+  grid-template-columns: minmax(0, 1fr) auto auto; padding: .55rem; gap: .35rem;
+}
+[data-tour="2"] .tour-copy { grid-column: 1; font-size: .79rem; }
+[data-tour="2"] .map-tour button { padding-inline: .6rem; }
+@media (max-width: 680px) and (max-height: 800px) {
+  /* Leave the selected card and its incoming arrow visible on short screens. */
+  .map-shell[data-tour="2"] .map-dock .step-bar:not([hidden]) { display: none; }
+  .map-shell[data-tour] .step-bar :is(.step-story,.step-before,.step-after) { display: none; }
+}
+.plan-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.plan-tabs .plan-tab { font-size: .9rem; padding-inline: .3rem; font-weight: 700; }
+.plan-tabs .plan-tab[aria-pressed="true"] { background: #113344; border-color: var(--path); color: var(--path); }
+.watch-body .plan-source { display: block; color: var(--mcu); line-height: 1.55; font-size: .85rem; }
+[data-tour="3"] .step-plan, [data-tour="4"] .step-watched, [data-tour="5"] .step-want {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
