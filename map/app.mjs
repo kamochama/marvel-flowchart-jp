@@ -1,5 +1,5 @@
-import { createRouteResolver } from './route.mjs?v=7a086c8a1f52';
-import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=7a086c8a1f52';
+import { createRouteResolver } from './route.mjs?v=5841838fff0f';
+import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=5841838fff0f';
 
 const SVG = 'http://www.w3.org/2000/svg';
 // Key the overview palette by series so inserting a lane cannot recolour the others.
@@ -189,8 +189,8 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
       : 'この地図では、関連作品への道筋を確認中です。'));
   }
   const active = new Set(route.edgeIds);
-  const reasons = [];
-  for (const edge of graph.edges.filter(edge => active.has(edge.edge_id))) {
+  const edges = graph.edges.filter(edge => active.has(edge.edge_id));
+  function reasonFor(edge) {
     const from = works.get(edge.source_work_id).title_ja;
     const to = works.get(edge.target_work_id).title_ja;
     const item = element(doc, 'details', 'edge-reason');
@@ -214,11 +214,18 @@ function appendReasons(doc, panel, selected, route, graph, works, lanes, relatio
       }
       item.append(references);
     }
-    reasons.push(item);
+    return item;
   }
-  if (reasons.length) {
+  if (edges.length) {
     const group = element(doc, 'details', 'connection-reasons');
-    group.append(element(doc, 'summary', '', `つながりの理由（${reasons.length}件）`), ...reasons);
+    group.append(element(doc, 'summary', '', `つながりの理由（${edges.length}件）`));
+    function populate() {
+      if (!group.open) return;
+      group.removeEventListener('toggle', populate);
+      group.append(...edges.map(reasonFor));
+    }
+    if (graph.stages) group.addEventListener('toggle', populate);
+    else group.append(...edges.map(reasonFor));
     contents.push(group);
   }
   panel.replaceChildren(...contents);
@@ -437,8 +444,6 @@ function phoneMenu(doc, shell, watch, fit, reset, milestones) {
     drawer.append(link, purpose);
   }
   drawer.append(action('drawer-help', '使い方', () => watch.showHelp('map')));
-  const legacy = doc.querySelector('.page-heading > .overview-link');
-  if (legacy) drawer.append(legacy.cloneNode(true));
   trigger.addEventListener('click', () => {
     drawer.showModal();
     drawer.scrollTop = 0;
@@ -485,19 +490,34 @@ function createLocator(doc, shell, frame, buttons) {
     setChanged(node, 'width', w);
     setChanged(node, 'height', h);
   }
-  function update() {
+  let scrollBounds;
+  function update(scrolling = false) {
+    if (!scrolling) scrollBounds = null;
     if (panel.hidden || !scale) return;
-    const card = selectedCard?.getBoundingClientRect();
-    const bounds = card && frame.getBoundingClientRect();
-    const overlap = card && card.right > bounds.right - panel.offsetWidth - 16 && card.left < bounds.right &&
-      card.top < bounds.top + panel.offsetHeight + 16 && card.bottom > bounds.top;
-    const w = Math.min(width, frame.clientWidth / scale);
-    const h = Math.min(height, frame.clientHeight / scale);
-    rect(viewport, Math.max(0, Math.min(width - w, frame.scrollLeft / scale)),
-      Math.max(0, Math.min(height - h, frame.scrollTop / scale)), w, h);
+    const x = frame.scrollLeft, y = frame.scrollTop;
+    // The card and the viewport move together on page scroll. Within the map
+    // the overlap depends only on its scroll offsets until geometry changes.
+    if (!scrollBounds) {
+      const card = selectedCard?.getBoundingClientRect();
+      const bounds = card && frame.getBoundingClientRect();
+      scrollBounds = {
+        w: Math.min(width, frame.clientWidth / scale),
+        h: Math.min(height, frame.clientHeight / scale),
+        minX: card && card.left + x - bounds.right,
+        maxX: card && card.right + x - bounds.right + panel.offsetWidth + 16,
+        minY: card && card.top + y - bounds.top - panel.offsetHeight - 16,
+        maxY: card && card.bottom + y - bounds.top,
+      };
+    }
+    const {w, h, minX, maxX, minY, maxY} = scrollBounds;
+    const overlap = selectedCard && x > minX && x < maxX && y > minY && y < maxY;
+    rect(viewport, Math.max(0, Math.min(width - w, x / scale)),
+      Math.max(0, Math.min(height - h, y / scale)), w, h);
     setChanged(panel, 'data-side', overlap ? 'left' : 'right');
+    if (!scrolling) scrollBounds = null;
   }
-  frame.addEventListener('scroll', update, {passive: true});
+  frame.addEventListener('scroll', () => update(true), {passive: true});
+  frame.addEventListener('scrollend', () => { scrollBounds = null; }, {passive:true});
   toggle.addEventListener('click', () => {
     toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
     update();
@@ -521,9 +541,11 @@ function createLocator(doc, shell, frame, buttons) {
       panel.hidden = fitted;
       update();
     },
-    select(id, lit) {
+    select(id, lit, hidden) {
+      panel.hidden = hidden;
       selectedCard = buttons.get(id);
-      update();
+      scrollBounds = null;
+      if (scale) update();
       for (const [key, dot] of dots) {
         setChanged(dot, 'data-selected', key === id);
         setChanged(dot, 'data-lit', lit.has(key));
@@ -970,7 +992,7 @@ export function mountMap(root, graph, initialWork = null) {
   peek.setAttribute('aria-hidden', 'true');
   shell.append(frame, dock, peek);
   const locator = graph.stages ? createLocator(doc, shell, frame, buttons) : null;
-  const hidePeek = () => { peek.hidden = true; };
+  const hidePeek = () => { if (!peek.hidden) peek.hidden = true; };
   hidePeek();
   frame.addEventListener('scroll', hidePeek);
   // Selecting a work resizes the map and can move a different card under the cursor.
@@ -1307,6 +1329,32 @@ export function mountMap(root, graph, initialWork = null) {
     geometry = {outer, boxes, vertical};
   }
 
+  let measuredWidth;
+  function sizeFrame(viewport) {
+    const screen = doc.defaultView.innerHeight || height;
+    const top = viewport.top + (doc.fullscreenElement === shell ? 0 : doc.defaultView.scrollY || 0);
+    const footer = dock.offsetHeight || Math.max(controls.offsetHeight || 0, steps.hidden ? 0 : steps.offsetHeight || 0);
+    const room = Math.floor(Math.max(120, screen - top - footer - 12));
+    frame.style.setProperty('height', room + 'px');
+    frame.style.setProperty('max-height', room + 'px');
+    const fitHeight = vertical ? Math.min(room, screen * .75) : room;
+    const available = Math.floor(viewport.width);
+    minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, fitHeight / height);
+  }
+
+  // Opening the detail bar changes the available space, not the grid. Board
+  // and card ResizeObserver entries still trigger a full geometry pass.
+  function resizeFrame() {
+    const viewport = frame.getBoundingClientRect();
+    if (!width || !height || vertical !== phoneWidth.matches ||
+        measuredWidth !== Math.floor(viewport.width)) return draw();
+    sizeFrame(viewport);
+    if (!pinch) {
+      flushZoom();
+      zoom(fitted ? minimum : scale);
+    }
+  }
+
   function draw() {
     finishPinch();
     flushZoom();
@@ -1344,20 +1392,14 @@ export function mountMap(root, graph, initialWork = null) {
     board.style.setProperty('transform', '');
     const viewport = frame.getBoundingClientRect();
     const available = Math.floor(viewport.width);
+    measuredWidth = available;
     board.style.setProperty('width', available ? available + 'px' : '');
     const outer = board.getBoundingClientRect();
     if (outer.width && outer.height) {
       if (width !== outer.width || height !== outer.height) pinch = null;
       width = outer.width;
       height = outer.height;
-      const screen = doc.defaultView.innerHeight || height;
-      const top = viewport.top + (doc.fullscreenElement === shell ? 0 : doc.defaultView.scrollY || 0);
-      const footer = dock.offsetHeight || Math.max(controls.offsetHeight || 0, steps.hidden ? 0 : steps.offsetHeight || 0);
-      const room = Math.floor(Math.max(120, screen - top - footer - 12));
-      frame.style.setProperty('height', room + 'px');
-      frame.style.setProperty('max-height', room + 'px');
-      const fitHeight = vertical ? Math.min(room, screen * .75) : room;
-      minimum = Math.min(1, (vertical ? frame.clientWidth || available : available) / width, fitHeight / height);
+      sizeFrame(viewport);
     }
     const overflow = frame.scrollWidth > frame.clientWidth;
     frame.setAttribute('tabindex', overflow ? '0' : '-1');
@@ -1385,6 +1427,7 @@ export function mountMap(root, graph, initialWork = null) {
     frame.scrollTop = y * scale - frame.clientHeight / 2;
   }
 
+  let previousLit = new Set();
   function select(id, guide = null) {
     starter = guide;
     const guided = Boolean(starter);
@@ -1395,7 +1438,6 @@ export function mountMap(root, graph, initialWork = null) {
         guideIds.includes(e.target_work_id)).map(e => e.edge_id),
     } : resolve(id);
     starterBar.hidden = !guided;
-    locator?.zoom(scale, fitted || guided);
     if (guided) resume.textContent = [starter.title, starter.levelName, '一覧 ›'].filter(Boolean).join('　');
     selected = id;
     hidePeek();
@@ -1404,7 +1446,7 @@ export function mountMap(root, graph, initialWork = null) {
     watch?.setWork(id, lanes.get(lane)?.label_ja, laneColors.get(lane));
     for (const [link, page] of tabs) {
       const carriesWork = id && (link === current || graph.related_maps?.[id]?.some(map => map.page === page));
-      link.setAttribute('href', carriesWork ? page + '?work=' + encodeURIComponent(id) : page);
+      setChanged(link, 'href', carriesWork ? page + '?work=' + encodeURIComponent(id) : page);
     }
     const { location, history } = doc.defaultView;
     if (location && history && /^https?:$/.test(location.protocol)) {
@@ -1421,9 +1463,8 @@ export function mountMap(root, graph, initialWork = null) {
       }
     }
     const litWorks = new Set(route.workIds);
-    locator?.select(id, litWorks);
     const litEdges = new Set(route.edgeIds);
-    board.setAttribute('data-has-selection', String(Boolean(id || guided)));
+    setChanged(board, 'data-has-selection', Boolean(id || guided));
     for (const [key, node] of buttons) {
       setChanged(node, 'aria-pressed', key === id);
       setChanged(node, 'data-lit', litWorks.has(key));
@@ -1435,14 +1476,22 @@ export function mountMap(root, graph, initialWork = null) {
       const emphasis = litWorks.has(key) ? 'route' : id === null && junctions.has(key) ? 'junction' : 'none';
       setChanged(node, 'data-emphasis', emphasis);
     }
-    const dim = [], lit = [];
+    const dim = [], lit = [], moved = new Set();
     for (const [key, path] of paths) {
       const active = litEdges.has(key);
+      if (active !== previousLit.has(key)) moved.add(path);
       setChanged(path, 'data-lit', active);
       (active ? lit : dim).push(path);
     }
-    // SVG paints later paths on top. Preserve the original order within each group.
-    lines.replaceChildren(defs, ...dim, ...lit);
+    // Unchanged paths are already in paint order. Insert only paths switching
+    // groups, from back to front so the next sibling is always in place.
+    let next = null;
+    for (const path of dim.concat(lit).reverse()) {
+      if (moved.has(path)) lines.insertBefore(path, next);
+      next = path;
+    }
+    previousLit = litEdges;
+    locator?.select(id, litWorks, fitted || guided);
     if (id === null) {
       status.textContent = guided ? starter.title + '。番号は見る順番、線は作品のつながりです。'
         : graph.stages ? '全系列を表示' : '系列地図を表示';
@@ -1458,7 +1507,7 @@ export function mountMap(root, graph, initialWork = null) {
       appendReasons(doc, panel, id, route, graph, works, lanes, relations);
       doc.defaultView.requestAnimationFrame?.(() => {
         if (selected !== id) return;
-        draw();
+        resizeFrame();
         const card = buttons.get(id).getBoundingClientRect();
         const bounds = frame.getBoundingClientRect();
         if (card.bottom > bounds.bottom - 20 || card.top < bounds.top + 20) {
@@ -1476,7 +1525,11 @@ export function mountMap(root, graph, initialWork = null) {
     const viewport = frame.getBoundingClientRect();
     frame.scrollLeft += entry.left + entry.width / 2 - viewport.left - frame.clientWidth / 2;
   }
-  const observer = new doc.defaultView.ResizeObserver(draw);
+  const observer = new doc.defaultView.ResizeObserver(entries => {
+    if (!entries || entries.some(({target}) => target === board ||
+        target.getAttribute('data-work-id') !== null)) draw();
+    else resizeFrame();
+  });
   observer.observe(board);
   observer.observe(frame);
   for (const node of [...search, ...notes, milestones, controls, steps, dock, header]) {

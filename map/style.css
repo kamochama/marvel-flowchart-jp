@@ -68,7 +68,6 @@ body:has(.phone-drawer[open]) { overflow: hidden; }
 .phone-drawer > button { width: 100%; text-align: left; margin-bottom: .4rem; }
 .phone-drawer .drawer-plans { margin-top: 1rem; background: #182a39; border-color: #415971; color: #d7ebff; }
 .drawer-tools button { flex: 1; }
-.phone-drawer .overview-link { margin-top: 1rem; font-size: .9rem; }
 @media (prefers-reduced-motion: no-preference) {
   .phone-drawer[open] { animation: drawer-in .16s ease-out; }
   @keyframes drawer-in { from { transform: translateX(-100%); } }
@@ -568,7 +567,6 @@ body:has(.watch-dialog[open]) { overflow: hidden; }
   .page-heading:has(.phone-menu-button) h1 { grid-area: 1 / 2; font-size: 1.12rem; }
   .page-heading:has(.phone-menu-button) > :is(p, .tab-strip) { grid-column: 1 / -1; }
   .page-heading:has(.phone-menu-button) p { margin: 0; font-size: .78rem; }
-  .page-heading:has(.phone-menu-button) > .overview-link,
   #pilot-map:has(.phone-drawer) > .milestones { display: none; }
 
   .page-heading p { margin-bottom: .4rem; }
@@ -604,7 +602,7 @@ body:has(.page-heading[data-focus]) { max-width: none; padding: 0; }
   border-left: 6px solid var(--main); letter-spacing: .02em;
   font: 500 1.35rem/1.15 Impact, "Arial Narrow", system-ui, sans-serif;
 }
-.page-heading[data-focus] > :is(.overview-link, p),
+.page-heading[data-focus] > p,
 #pilot-map:has(.phone-drawer) > .milestones, .search-toggle,
 .map-zoom :is(.wheel-tip, .touch-tip), .step-handle, .step-more { display: none; }
 .page-heading[data-focus] .tab-strip { grid-area: 1 / 5; margin: 0; border: none; }
