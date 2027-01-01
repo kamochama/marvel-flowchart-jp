@@ -67,7 +67,7 @@ function duration(minutes) {
   return (hours ? hours + '時間' : '') + (rest || !hours ? rest + '分' : '');
 }
 
-export function mountWatch({doc, shell, controls, frame, buttons, catalogue, element, steps, select, jumpToWork, endStarter, viewingRoutes = [], runtimes = {}, synopses = {}, mapWorks, browseLane, localEdges}) {
+export function mountWatch({doc, shell, controls, frame, buttons, catalogue, element, steps, select, jumpToWork, endStarter, viewingRoutes = [], officialGuides = {}, openSearch, runtimes = {}, synopses = {}, mapWorks, browseLane, localEdges}) {
   const view = doc.defaultView;
   const works = new Map(catalogue.map(work => [work.id, work]));
   const node = (tag, cls, text) => element(doc, tag, cls, text);
@@ -98,8 +98,9 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
       '「目的別」では見る本数を3段階で選べます。従来の固定コースは「短縮版」から開けます。視聴済みの記録は全コース共通です。',
       '地図の番号は見る順番、光る線は作品同士のつながりです。「G」は予習時間に含めないゴールです。'],
     ['plan', '予習リストと残り時間',
+      '「完全版」はつながりをたどった全前史です。公式が予習作品を挙げている場合だけ「公式おすすめ」も表示します。どちらを見ても地図の光る線は変わりません。',
       '見たい作品を選び「予習リスト」を押すと、全作品地図で手前の矢印をたどった作品が並びます。紫の破線は公開前の仮接続です。',
-      '見た作品にチェックすると残り時間が減ります。「次の候補」は、その手前の作品をすべて見終えた未視聴作品です。',
+      '見た作品にチェックすると残り時間が減ります。「次の候補」は完全版では前の作品を見終えた作品、公式おすすめでは掲載順で最初の未視聴作品です。',
       '「予習合計」はゴールを除いた全作品分。「ゴール込み」には本編も含みます。時間不明の作品は件数で示します。'],
     ['unseen', '空き時間で未視聴を探す',
       '「未視聴」で時間の上限を選び、「短い順」や「★ 見たい」と組み合わせます。地図で光らせると、条件に合う作品の位置がわかります。',
@@ -114,7 +115,19 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   ];
   function showHelp(topic) {
     const ordered = [...topics].sort(([a], [b]) => Number(b === topic) - Number(a === topic));
-    helpBody.replaceChildren(...ordered.map(([id, label, ...paragraphs]) => {
+    const intro = [];
+    if (topic === 'map') {
+      intro.push(node('p', 'about-map', '見たい新作や、最後に見た作品から、次の一本を探せる相関図です。すべて見る必要はありません。'));
+      if (!local) {
+        intro.push(action('help-welcome', '最初の案内を開く', () => { help.close(); showWelcome(); }),
+          action('help-tour', '地図で使い方を試す', () => { help.close(); beginTour(); }));
+      } else {
+        const guide = node('a', 'time-source', '全作品地図で使い方を試す →');
+        guide.setAttribute('href', 'atlas.html?guide=tour');
+        intro.push(guide);
+      }
+    }
+    helpBody.replaceChildren(...intro, ...ordered.map(([id, label, ...paragraphs]) => {
       const section = node('details', 'help-' + id);
       section.open = id === topic;
       section.append(node('summary', '', label), ...paragraphs.map(text => node('p', '', text)));
@@ -298,6 +311,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   const watchedControls = new Map();
   function setWork(id, laneLabel, laneColor) {
     current = id;
+    if (tourStep) guideStep(id ? 2 : 1);
     series.textContent = laneLabel || '';
     series.hidden = !laneLabel;
     series.style.setProperty('--route', laneColor || '');
@@ -757,112 +771,159 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
       : '地図の作品を右クリック、スマホでは長押しして「見たい」に追加できます。'), ...items);
   }
   function showPlan(id) {
-    const plan = planFor(works, id);
+    const full = planFor(works, id);
+    const completeGoal = full.at(-1);
+    const completePlan = full.slice(0, -1);
     const regular = ancestors(works, id, work => work.before);
-    const goal = plan.pop();
-    const counter = node('p', 'watch-progress');
-    counter.setAttribute('aria-live', 'polite');
-    const meter = node('progress', 'watch-meter');
-    meter.setAttribute('aria-label', '予習の進み具合');
-    const timing = node('div', 'watch-time');
-    const left = node('strong', 'watch-left');
-    left.setAttribute('aria-live', 'polite');
-    if (plan.length) timing.append(left, node('span', 'watch-total', '予習合計 ' + totalTime(plan)));
-    timing.append(node('span', 'watch-inclusive', (plan.length ? 'ゴール込み ' : '本編 ') + totalTime([...plan, goal])));
-    meter.max = plan.length || 1;
-    meter.hidden = !plan.length;
-    const filters = node('div', 'plan-filters');
-    filters.setAttribute('role', 'group');
-    filters.setAttribute('aria-label', '予習作品の絞り込み');
-    filters.hidden = !plan.length;
-    const hint = node('p', 'plan-hint');
-    let mode = 'all';
-    const choices = [['all', 'すべて'], ['unseen', '未視聴'], ['ready', '次の候補']].map(([key, label]) => {
-      const button = action('plan-' + key, label, () => {
-        mode = key;
-        count();
-        if (content.scrollTop > 0 && filters.getBoundingClientRect().top <= content.getBoundingClientRect().top + 1) {
-          (hint.hidden ? rows[0] : hint).scrollIntoView({block:'start', container:'nearest'});
-        }
-      });
-      filters.append(button);
-      return {button, key, label};
-    });
-    const links = node('div', 'plan-links');
-    const map = node('a', 'plan-map', '地図で見る ↗');
-    map.setAttribute('target', '_blank');
-    map.setAttribute('rel', 'noopener noreferrer');
-    const stream = disneyLink();
-    links.append(map, stream);
-    const next = action('watch-next', '', () => {
-      const index = plan.findIndex(w => !watched.has(w.id));
-      const row = index < 0 ? last : rows[index];
-      row.scrollIntoView?.({block:'center', container:'nearest'});
-      row.querySelector?.('input')?.focus({preventScroll:true});
-    });
-    function count() {
-      // The plan is in dependency order. A watched sequel cannot fill an earlier gap.
-      const complete = new Set();
-      const ready = new Set();
-      for (const work of plan) {
-        if (!parents(work).every(parent => complete.has(parent))) continue;
-        if (watched.has(work.id)) complete.add(work.id);
-        else ready.add(work.id);
-      }
-      const unseen = plan.filter(w => !watched.has(w.id));
-      const first = unseen[0];
-      left.textContent = '残り ' + totalTime(unseen);
-      meter.value = plan.length - unseen.length;
-      counter.textContent = plan.length
-        ? '予習 ' + meter.value + ' / ' + plan.length + ' 作品を視聴済み'
-        : '全作品地図で、この作品に入る矢印はありません。';
-      const target = first || goal;
-      const preview = first && !regular.has(first.id) ? '【仮接続】' : '';
-      next.textContent = first ? '次の未視聴　' + preview + first.title
-        : (plan.length ? '予習完了　' : 'ゴール　') + goal.title;
-      map.setAttribute('href', 'atlas.html?work=' + encodeURIComponent(target.id));
-      map.setAttribute('aria-label', target.title + 'を全作品地図で開く（別タブ）');
-      setDisney(stream, target.disney_plus_id);
-      stream.setAttribute('aria-label', target.title + 'をDisney+で開く（別タブ）');
-      const totals = {all: plan.length, unseen: unseen.length, ready: ready.size};
-      for (const {button, key, label} of choices) {
-        button.textContent = label + ' ' + totals[key];
-        button.setAttribute('aria-pressed', String(key === mode));
-      }
-      hint.hidden = mode === 'all' || !plan.length;
-      hint.textContent = !first ? '予習は完了です。' : mode === 'ready'
-        ? '前の作品がないか、そこまでの予習が済んだ未視聴作品です。'
-        : '視聴済みの予習作品を隠しています。';
-      const focused = doc.activeElement?.closest?.('[data-plan-id]');
-      for (const row of rows) {
-        const key = row.getAttribute('data-plan-id');
-        row.setAttribute('data-next', String(key === first?.id));
-        row.hidden = mode === 'ready' ? !ready.has(key) : mode === 'unseen' && watched.has(key);
-      }
-      if (focused?.hidden) {
-        const following = rows.slice(rows.indexOf(focused) + 1).find(row => !row.hidden);
-        (following || rows.find(row => !row.hidden) || last).querySelector('input').focus();
+    const guide = officialGuides[id];
+    const guideIds = Array.isArray(guide?.ids) ? guide.ids : [];
+    const hasOfficial = typeof guide?.url === 'string' && guide.url &&
+      guideIds.some(guideId => typeof guideId === 'string' && works.has(guideId));
+    const officialIds = [...new Set(guideIds)].filter(guideId => guideId !== id && works.has(guideId));
+    let planMode = 'complete';
+    const tabs = hasOfficial ? node('div', 'plan-tabs') : null;
+    if (tabs) {
+      tabs.setAttribute('role', 'group');
+      tabs.setAttribute('aria-label', '予習リストの種類');
+      for (const [key, label] of [['complete', '完全版'], ['official', '公式おすすめ']]) {
+        const tab = action('plan-tab', label, () => {
+          planMode = key;
+          render();
+          tab.focus?.({preventScroll: true});
+        });
+        tab.setAttribute('data-plan-mode', key);
+        tabs.append(tab);
       }
     }
-    const rows = plan.map((work, i) => {
-      const year = work.year ? '（' + work.year + '）' : '';
-      const prefix = regular.has(work.id) ? '' : '【仮接続】';
-      const row = checkRow(work, (i + 1) + '. ' + prefix + work.title + year, count);
-      row.setAttribute('data-plan-id', work.id);
-      return row;
-    });
-    const last = checkRow(goal, 'ゴール　' + goal.title);
-    last.setAttribute('data-plan-id', id);
-    last.setAttribute('data-goal', 'true');
-    count();
-    const spotlight = node('div', 'plan-spotlight');
-    spotlight.append(next, links);
-    showWithHelp('plan', '予習リスト', node('h3', '', goal.title), saveButton(id), counter, meter, timing, spotlight,
-      node('p', 'watch-hint', goal.preview_before
-        ? '公開前の仮プランです。仮接続の作品とその前の作品は予習候補で、物語のつながりは未確認です。'
-        : '全作品地図の矢印をすべてさかのぼり、前の作品から順に並べています。出典確認中の接続や寄り道も含みます。'),
-      filters, hint, ...rows, last, action('watch-back', '見たい作品の一覧へ', showList));
-    refreshDialog = count;
+    function render() {
+      const plan = planMode === 'official'
+        ? officialIds.map(guideId => works.get(guideId))
+        : completePlan;
+      const goal = planMode === 'official' ? works.get(id) : completeGoal;
+      const counter = node('p', 'watch-progress');
+      counter.setAttribute('aria-live', 'polite');
+      const meter = node('progress', 'watch-meter');
+      meter.setAttribute('aria-label', '予習の進み具合');
+      const timing = node('div', 'watch-time');
+      const left = node('strong', 'watch-left');
+      left.setAttribute('aria-live', 'polite');
+      if (plan.length) timing.append(left, node('span', 'watch-total', '予習合計 ' + totalTime(plan)));
+      timing.append(node('span', 'watch-inclusive', (plan.length ? 'ゴール込み ' : '本編 ') + totalTime([...plan, goal])));
+      meter.max = plan.length || 1;
+      meter.hidden = !plan.length;
+      const filters = node('div', 'plan-filters');
+      filters.setAttribute('role', 'group');
+      filters.setAttribute('aria-label', '予習作品の絞り込み');
+      filters.hidden = !plan.length;
+      const hint = node('p', 'plan-hint');
+      let mode = 'all';
+      const choices = [['all', 'すべて'], ['unseen', '未視聴'], ['ready', '次の候補']].map(([key, label]) => {
+        const button = action('plan-' + key, label, () => {
+          mode = key;
+          count();
+          if (content.scrollTop > 0 && filters.getBoundingClientRect().top <= content.getBoundingClientRect().top + 1) {
+            (hint.hidden ? rows[0] : hint).scrollIntoView({block:'start', container:'nearest'});
+          }
+        });
+        filters.append(button);
+        return {button, key, label};
+      });
+      const links = node('div', 'plan-links');
+      const map = node('a', 'plan-map', '地図で見る ↗');
+      map.setAttribute('target', '_blank');
+      map.setAttribute('rel', 'noopener noreferrer');
+      const stream = disneyLink();
+      links.append(map, stream);
+      const next = action('watch-next', '', () => {
+        const index = plan.findIndex(work => !watched.has(work.id));
+        const row = index < 0 ? last : rows[index];
+        row.scrollIntoView?.({block:'center', container:'nearest'});
+        row.querySelector?.('input')?.focus({preventScroll:true});
+      });
+      let rows = [];
+      let last;
+      function count() {
+        const ready = new Set();
+        if (planMode === 'official') {
+          const firstOfficial = plan.find(work => !watched.has(work.id));
+          if (firstOfficial) ready.add(firstOfficial.id);
+        } else {
+          // The complete plan is in dependency order. A watched sequel cannot fill an earlier gap.
+          const complete = new Set();
+          for (const work of plan) {
+            if (!parents(work).every(parent => complete.has(parent))) continue;
+            if (watched.has(work.id)) complete.add(work.id);
+            else ready.add(work.id);
+          }
+        }
+        const unseen = plan.filter(work => !watched.has(work.id));
+        const first = unseen[0];
+        left.textContent = '残り ' + totalTime(unseen);
+        meter.value = plan.length - unseen.length;
+        counter.textContent = plan.length
+          ? '予習 ' + meter.value + ' / ' + plan.length + ' 作品を視聴済み'
+          : '全作品地図で、この作品に入る矢印はありません。';
+        const target = first || goal;
+        const preview = planMode === 'complete' && first && !regular.has(first.id) ? '【仮接続】' : '';
+        next.textContent = first ? '次の未視聴　' + preview + first.title
+          : (plan.length ? '予習完了　' : 'ゴール　') + goal.title;
+        map.setAttribute('href', 'atlas.html?work=' + encodeURIComponent(target.id));
+        map.setAttribute('aria-label', target.title + 'を全作品地図で開く（別タブ）');
+        setDisney(stream, target.disney_plus_id);
+        stream.setAttribute('aria-label', target.title + 'をDisney+で開く（別タブ）');
+        const totals = {all: plan.length, unseen: unseen.length, ready: ready.size};
+        for (const {button, key, label} of choices) {
+          button.textContent = label + ' ' + totals[key];
+          button.setAttribute('aria-pressed', String(key === mode));
+        }
+        hint.hidden = mode === 'all' || !plan.length;
+        hint.textContent = !first ? '予習は完了です。' : mode === 'ready'
+          ? (planMode === 'official' ? '公式の掲載順で最初の未視聴作品です。' : '前の作品がないか、そこまでの予習が済んだ未視聴作品です。')
+          : '視聴済みの予習作品を隠しています。';
+        const focused = doc.activeElement?.closest?.('[data-plan-id]');
+        for (const row of rows) {
+          const key = row.getAttribute('data-plan-id');
+          row.setAttribute('data-next', String(key === first?.id));
+          row.hidden = mode === 'ready' ? !ready.has(key) : mode === 'unseen' && watched.has(key);
+        }
+        if (focused?.hidden) {
+          const following = rows.slice(rows.indexOf(focused) + 1).find(row => !row.hidden);
+          (following || rows.find(row => !row.hidden) || last).querySelector('input').focus();
+        }
+      }
+      rows = plan.map((work, i) => {
+        const year = work.year ? '（' + work.year + '）' : '';
+        const prefix = planMode === 'complete' && !regular.has(work.id) ? '【仮接続】' : '';
+        const row = checkRow(work, (i + 1) + '. ' + prefix + work.title + year, count);
+        row.setAttribute('data-plan-id', work.id);
+        return row;
+      });
+      last = checkRow(goal, 'ゴール　' + goal.title);
+      last.setAttribute('data-plan-id', id);
+      last.setAttribute('data-goal', 'true');
+      count();
+      const spotlight = node('div', 'plan-spotlight');
+      spotlight.append(next, links);
+      const items = [node('h3', '', goal.title), ...(tabs ? [tabs] : []), saveButton(id), counter, meter, timing, spotlight];
+      if (planMode === 'official') {
+        const source = sourceLink(guide.url, guide.title || '公式出典を見る');
+        source.className = 'plan-source time-source';
+        items.push(source);
+      }
+      items.push(
+        node('p', 'watch-hint', planMode === 'official'
+          ? '公式記事の掲載順です。すべて見る必要はありません。地図の点灯は変わりません。'
+          : goal.preview_before
+            ? '公開前の仮プランです。仮接続の作品とその前の作品は予習候補で、物語のつながりは未確認です。'
+            : '全作品地図の矢印をすべてさかのぼり、前の作品から順に並べています。出典確認中の接続や寄り道も含みます。'),
+        filters, hint, ...rows, last, action('watch-back', '見たい作品の一覧へ', showList));
+      showWithHelp('plan', '予習リスト', ...items);
+      refreshDialog = count;
+      if (tabs) {
+        for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.getAttribute('data-plan-mode') === planMode));
+      }
+    }
+    render();
   }
 
   let handlePointer;
@@ -931,5 +992,104 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     card.addEventListener('touchcancel', cancel, {passive:true});
   }
   const hasOmissions = local && [...buttons.keys()].some(id => omitted(id, false).length || omitted(id, true).length);
-  return {setWork, showList, showHelp, resume, drawerResume, showStarters: local ? null : showStarters, showStarter, hasOmissions, unseen};
+  const seenIntro = 'marvelJapanWelcome.v1';
+  let tourStep = 0;
+  const welcomeBox = node('dialog', 'watch-dialog welcome');
+  welcomeBox.setAttribute('aria-labelledby', 'welcome-title');
+  const welcomeTitle = node('h2', '', 'どこから見よう？');
+  welcomeTitle.setAttribute('id', 'welcome-title');
+  const welcomeBody = node('div', 'watch-body');
+  const rememberIntro = () => {
+    try { view.localStorage.setItem(seenIntro, '1'); } catch { /* Navigation still works. */ }
+  };
+  function choice(cls, label, hint, run) {
+    const button = action(cls, '', () => {
+      rememberIntro();
+      welcomeBox.close();
+      run?.();
+    });
+    const text = node('span', '', label);
+    if (hint) text.append(node('small', '', hint));
+    button.append(text, node('span', 'welcome-arrow', '›'));
+    return button;
+  }
+  function showWelcome() {
+    guideStep(0);
+    welcomeBox.showModal();
+    welcomeBody.scrollTop = 0;
+  }
+  function welcome(params) {
+    if (params.has('work') || params.has('focus')) return;
+    if (params.get('guide') === 'tour') { rememberIntro(); beginTour(); return; }
+    if (params.has('guide')) return;
+    try {
+      if ([seenIntro, WATCHED, GOALS, LAST_ROUTE].some(key => view.localStorage.getItem(key))) return;
+    } catch { return; }
+    showWelcome();
+  }
+  const coach = node('aside', 'map-tour');
+  coach.hidden = true;
+  const message = node('div', 'tour-copy');
+  message.setAttribute('aria-live', 'polite');
+  const nextStep = action('tour-next', '', () => {
+    if (tourStep === 1) {
+      jumpToWork('iron-man-2-2010');
+      // Let the compact tour layout settle before framing the example pair.
+      view.requestAnimationFrame?.(() => {
+        if (tourStep !== 2 || current !== 'iron-man-2-2010' || frame.clientWidth > 680) return;
+        const card = buttons.get(current).getBoundingClientRect();
+        frame.scrollTop += card.bottom - frame.getBoundingClientRect().bottom + 32;
+      });
+    }
+    else if (tourStep === 3) planButton.click();
+    else guideStep(tourStep === 5 ? 0 : tourStep + 1);
+  });
+  const exit = action('tour-exit', '終了', () => guideStep(0));
+  const instructions = [
+    ['作品を選ぶ', '地図の気になる作品を押すか、例で試してみましょう。', 'アイアンマン2で試す'],
+    ['光る線をたどる', '矢印を逆にたどると、前の作品がわかります。', '次へ'],
+    ['予習リストを開く', '見る順番と残り時間を確認したら、リストを閉じてください。', 'リストを開く'],
+    ['見た作品を記録', '見終えていたら「視聴済み」を押します。予習の残り時間にも反映されます。', '次へ'],
+    ['あとで見る作品を保存', '「☆ 見たい」に追加すると、メニューの「見たい・予習リスト」から開けます。', '完了'],
+  ];
+  function guideStep(step) {
+    tourStep = step;
+    coach.hidden = !step;
+    if (!step) {
+      shell.removeAttribute('data-tour');
+      if (coach.contains?.(doc.activeElement)) (buttons.get(current) || frame).focus?.({preventScroll:true});
+      return;
+    }
+    shell.setAttribute('data-tour', step);
+    const [label, note, next] = instructions[step - 1];
+    message.replaceChildren(node('strong', '', step + ' / 5　' + label), node('span', '', note));
+    nextStep.textContent = next;
+  }
+  function beginTour() {
+    guideStep(current ? 2 : 1);
+    nextStep.focus?.({preventScroll:true});
+  }
+  if (!local) {
+    welcomeBody.append(node('span', 'welcome-kicker', 'MARVEL STORY MAP'), welcomeTitle,
+      node('p', '', '久しぶりでも、初めてでも。作品同士のつながりをたどって、次に見る一本を探せる地図です。'),
+      choice('welcome-search', '見たい作品が決まっている', '作品名や人物名から、予習する作品を探す', openSearch),
+      choice('welcome-starters', '何から見ればいい？', '興味に合わせて入門ルートを選ぶ', () => showStarters()),
+      choice('welcome-map', '相関図を眺めたい', '全作品の地図を自由に探索する'),
+      choice('welcome-tour', '使い方を試す', '', beginTour));
+    welcomeBox.append(welcomeBody);
+    welcomeBox.addEventListener('cancel', rememberIntro);
+    coach.append(message, nextStep, exit);
+    shell.append(welcomeBox, coach);
+    shell.addEventListener('keydown', event => {
+      if (tourStep && event.key === 'Escape' && !shell.querySelector('dialog[open]')) guideStep(0);
+    });
+    planButton.addEventListener('click', () => {
+      if (tourStep) dialog.addEventListener('close', () => {
+        if (tourStep) guideStep(current ? 4 : 1);
+      }, {once:true});
+    });
+    watchedButton.addEventListener('click', () => { if (tourStep === 4) guideStep(5); });
+    want.addEventListener('click', () => { if (tourStep === 5) guideStep(0); });
+  }
+  return {setWork, showList, showHelp, welcome: local ? null : welcome, resume, drawerResume, showStarters: local ? null : showStarters, showStarter, hasOmissions, unseen};
 }

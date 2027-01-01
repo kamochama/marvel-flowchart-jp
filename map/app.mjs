@@ -1,5 +1,5 @@
-import { createRouteResolver } from './route.mjs?v=a0445e869d86';
-import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=a0445e869d86';
+import { createRouteResolver } from './route.mjs?v=17d14f227c87';
+import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=17d14f227c87';
 
 const SVG = 'http://www.w3.org/2000/svg';
 // Key the overview palette by series so inserting a lane cannot recolour the others.
@@ -1236,6 +1236,12 @@ export function mountMap(root, graph, initialWork = null) {
     jumpToWork, endStarter,
     localEdges: graph.stages ? null : graph.edges,
     viewingRoutes: graph.viewing_routes,
+    officialGuides: graph.official_guides,
+    openSearch: () => {
+      const panel = search[0];
+      if (panel.getAttribute('data-open') !== 'true') header?.querySelector('.search-toggle')?.click();
+      panel.querySelector('input').focus();
+    },
     runtimes: graph.runtimes, synopses: graph.synopses, mapWorks: works, browseLane: browse && (id => browse(laneByWork.get(id))),
     doc, shell, controls: header || controls, frame, buttons, catalogue: graph.search, element, steps, select,
   });
@@ -1451,7 +1457,7 @@ export function mountMap(root, graph, initialWork = null) {
     const { location, history } = doc.defaultView;
     if (location && history && /^https?:$/.test(location.protocol)) {
       const url = new URL(location.href);
-      if (['start', 'purpose'].includes(url.searchParams.get('guide'))) url.searchParams.delete('guide');
+      if (['start', 'purpose', 'tour'].includes(url.searchParams.get('guide'))) url.searchParams.delete('guide');
       if (id) url.searchParams.set('work', id);
       else url.searchParams.delete('work');
       if (url.href !== location.href) {
@@ -1537,7 +1543,7 @@ export function mountMap(root, graph, initialWork = null) {
   }
   doc.defaultView.addEventListener?.('resize', draw);
   for (const button of buttons.values()) observer.observe(button);
-  return { select };
+  return { select, welcome: watch?.welcome };
 }
 
 async function start(root) {
@@ -1549,7 +1555,8 @@ async function start(root) {
     const graph = await response.json();
     const params = new URL(location.href).searchParams;
     const work = params.get('work');
-    mountMap(root, graph, work);
+    const map = mountMap(root, graph, work);
+    if (!location.hash) map.welcome?.(params);
     if (graph.stages && ['start', 'purpose'].includes(params.get('guide'))) {
       root.querySelector('.starter-open')?.click();
       if (params.get('guide') === 'purpose') root.querySelector('.purpose-tab')?.click();
