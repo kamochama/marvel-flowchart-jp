@@ -314,8 +314,8 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     storyText.textContent = synopses[id] || '';
     story.hidden = !storyText.textContent;
     steps.hidden = !id;
+    refreshSelection();
     if (!id) {
-      refresh();
       return;
     }
     const work = works.get(id);
@@ -331,7 +331,6 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     title.setAttribute('title', work.title);
     direction(back, '前の作品', parents(work).length);
     direction(forward, '次の作品', after.get(id).length);
-    refresh();
   }
   function neighbours(next) {
     const work = works.get(current);
@@ -455,11 +454,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     refresh();
   }
   const knownGoals = () => [...goals].filter(id => works.has(id));
-  function refresh() {
-    refreshResume();
-    unseen.setAttribute('data-active', String(Boolean(lighting)));
-    unseen.setAttribute('aria-label', lighting ? '未視聴一覧・点灯中' : '未視聴一覧');
-    list.textContent = '見たい・予習リスト (' + knownGoals().length + ')';
+  function refreshSelection() {
     const wanted = Boolean(current && goals.has(current));
     const seen = Boolean(current && watched.has(current));
     want.textContent = wanted ? '★' : '☆';
@@ -468,6 +463,13 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     watchedButton.textContent = seen ? '✓' : '○';
     watchedButton.setAttribute('aria-pressed', String(seen));
     watchedButton.setAttribute('aria-label', seen ? '視聴済みを解除' : '視聴済みにする');
+  }
+  function refresh() {
+    refreshSelection();
+    refreshResume();
+    unseen.setAttribute('data-active', String(Boolean(lighting)));
+    unseen.setAttribute('aria-label', lighting ? '未視聴一覧・点灯中' : '未視聴一覧');
+    list.textContent = '見たい・予習リスト (' + knownGoals().length + ')';
     for (const [id, card] of buttons) {
       card.setAttribute('data-unseen-light', String(Boolean(lighting && !watched.has(id) && matches(id, lighting))));
       card.setAttribute('data-watched', String(watched.has(id)));

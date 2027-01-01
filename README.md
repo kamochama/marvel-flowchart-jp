@@ -1,6 +1,6 @@
 # マーベル作品の相関図
 
-[全作品の地図を開く](https://kamochama.github.io/marvel-flowchart-jp/map/) · [旧版を開く](https://kamochama.github.io/marvel-flowchart-jp/)
+[全作品の地図を開く](https://kamochama.github.io/marvel-flowchart-jp/map/)
 
 気になる作品を選ぶと、そこまでのつながりが光ります。どこから見始めるか迷ったら、初心者向けのルートや予習リストを使ってみてください。
 
