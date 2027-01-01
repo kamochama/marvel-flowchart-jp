@@ -647,8 +647,13 @@ body:has(.page-heading[data-focus]) { max-width: none; padding: 0; }
 }
 .map-shell, .map-shell:fullscreen {
   position: relative;
-  background: radial-gradient(ellipse at 6% 27%, #07345566, transparent 34%),
-    radial-gradient(ellipse at 94% 74%, #07385555, transparent 36%), #03070e;
+  /* Paint once behind the scroll frame, independent of map zoom. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='379' height='317' fill='none' stroke='%23bbd6ff' stroke-linecap='round'%3E%3Cpath opacity='.34' d='M13 82h.1M24 257h.1M31 134h.1M53 16h.1M60 193h.1M68 280h.1M91 69h.1M96 77h.1M109 139h.1M119 298h.1M138 40h.1M144 233h.1M159 108h.1M171 174h.1M182 265h.1M204 9h.1M219 207h.1M242 68h.1M261 132h.1M275 122h.1M267 289h.1M299 201h.1M307 36h.1M326 269h.1M349 117h.1M358 187h.1M365 302h.1'/%3E%3Cpath opacity='.54' stroke-width='1.5' d='M40.5 49.5h.1M86.5 227.5h.1M197.5 84.5h.1M248.5 243.5h.1M321.5 154.5h.1'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 47% 71% at 0% 24%, #48337750, transparent),
+    radial-gradient(ellipse 41% 57% at 98% 83%, #8623482b, transparent),
+    radial-gradient(ellipse 57% 53% at 26% 100%, #10518336, transparent),
+    #040916;
   padding: 0;
 }
 .map-frame { display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: #38495a transparent; }
