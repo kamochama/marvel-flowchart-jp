@@ -1,5 +1,5 @@
-import { createRouteResolver } from './route.mjs?v=5bfe44f4b110';
-import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=5bfe44f4b110';
+import { createRouteResolver } from './route.mjs?v=2d3cf03a9bbf';
+import { mountWatch, normalizeSearch as normalize, titleKeys } from './watch.mjs?v=2d3cf03a9bbf';
 
 const SVG = 'http://www.w3.org/2000/svg';
 // Key the overview palette by series so inserting a lane cannot recolour the others.
@@ -1457,7 +1457,7 @@ export function mountMap(root, graph, initialWork = null) {
     const { location, history } = doc.defaultView;
     if (location && history && /^https?:$/.test(location.protocol)) {
       const url = new URL(location.href);
-      if (['start', 'purpose', 'tour'].includes(url.searchParams.get('guide'))) url.searchParams.delete('guide');
+      if (['start', 'purpose', 'tour', 'watch'].includes(url.searchParams.get('guide'))) url.searchParams.delete('guide');
       if (id) url.searchParams.set('work', id);
       else url.searchParams.delete('work');
       if (url.href !== location.href) {
