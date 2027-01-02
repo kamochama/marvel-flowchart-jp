@@ -91,6 +91,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   help.append(helpHead, helpBody);
   const topics = [
     ['map', '地図でつながりを見る',
+      '久しぶりに見るなら、最後に見た作品を検索して「次の作品」を開きましょう。未視聴だけに絞って、気になる作品を☆で「見たい」に保存できます。',
       '気になる作品を選ぶと、そこまでの道が光ります。同じ作品をもう一度選ぶか、地図の余白を押すと解除できます。',
       'PCはドラッグで移動、ホイールで拡大・縮小。スマホは指で移動、2本指で拡大・縮小できます。迷ったら左上のメニューから「全体を見る」を押してください。'],
     ['starter', 'はじめての方へ',
@@ -349,13 +350,23 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   function neighbours(next) {
     const work = works.get(current);
     const ids = next ? after.get(current) : parents(work);
-    const links = ids.map(id => {
+    let onlyUnseen = false;
+    const results = node('div', 'neighbour-results');
+    const filter = action('neighbour-filter', '', () => {
+      onlyUnseen = !onlyUnseen;
+      render();
+    });
+    function choice(id) {
       const target = works.get(id);
-      const preview = next ? target.preview_before?.includes(current) : work.preview_before?.includes(id);
-      const label = (preview ? '【仮接続】' : '') + (watched.has(id) ? '✓ ' : '') + target.title;
+      const preview = next ? target.preview_before?.includes(work.id) : work.preview_before?.includes(id);
+      const release = mapWorks.get(id)?.release_label;
+      const meta = [watched.has(id) && '✓ 視聴済み', preview && '仮接続',
+        release && !target.title.includes(release) && release,
+        target.year && !target.title.includes(target.year + '年') && target.year + '年',
+        target.format_ja, timeLabel(id)].filter(Boolean);
       let link;
       if (buttons.has(id)) {
-        link = action('step-link', label, () => {
+        link = action('step-link', '', () => {
           dialog.close();
           select(id);
           const card = buttons.get(id);
@@ -363,14 +374,40 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
           card.scrollIntoView?.({block:'nearest', inline:'center'});
         });
       } else {
-        link = node('a', 'step-link', label + '　全作品地図で見る ↗');
+        link = node('a', 'step-link');
         link.setAttribute('href', 'atlas.html?work=' + encodeURIComponent(id));
+        meta.push('全作品地図で見る ↗');
       }
       link.setAttribute('data-step-id', id);
-      return link;
-    });
+      link.append(node('strong', '', target.title), node('small', 'neighbour-meta', meta.join(' · ')));
+      const row = node('div', 'neighbour-row');
+      row.setAttribute('data-watched', String(watched.has(id)));
+      const save = action('neighbour-save', '', () => {
+        update(GOALS, id, !goals.has(id));
+        syncStar();
+      });
+      function syncStar() {
+        const wanted = goals.has(id);
+        save.textContent = wanted ? '★' : '☆';
+        save.setAttribute('aria-pressed', String(wanted));
+        save.setAttribute('aria-label', '見たい　' + target.title);
+        save.setAttribute('title', wanted ? '「見たい」から外す' : '「見たい」に追加');
+      }
+      syncStar();
+      row.append(link, save);
+      return row;
+    }
+    function render() {
+      const unseen = ids.filter(id => !watched.has(id));
+      filter.hidden = !onlyUnseen && unseen.length === ids.length;
+      filter.textContent = onlyUnseen ? 'すべて表示（' + ids.length + '）' : '未視聴だけ表示（' + unseen.length + '）';
+      const rows = (onlyUnseen ? unseen : ids).map(choice);
+      results.replaceChildren(...(rows.length ? rows : [node('p', 'neighbour-empty', 'すべて視聴済みです。')]));
+    }
     show(next ? 'この作品からつながる作品' : 'この作品につながる作品',
-      node('h3', '', work.title), node('p', 'watch-hint', '全作品地図で矢印1本の距離にある作品です。'), ...links);
+      node('h3', '', work.title), node('p', 'watch-hint', '全作品地図で矢印1本の距離にある作品です。☆で「見たい」に追加できます。'), filter, results);
+    render();
+    refreshDialog = render;
   }
   let refreshDialog = null;
   function show(title, ...items) {
@@ -1072,7 +1109,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   if (!local) {
     welcomeBody.append(node('span', 'welcome-kicker', 'MARVEL STORY MAP'), welcomeTitle,
       node('p', '', '久しぶりでも、初めてでも。作品同士のつながりをたどって、次に見る一本を探せる地図です。'),
-      choice('welcome-search', '見たい作品が決まっている', '作品名や人物名から、予習する作品を探す', openSearch),
+      choice('welcome-search', '作品名や人物名で探す', '最後に見た作品の続きや、新作の予習を探す', openSearch),
       choice('welcome-starters', '何から見ればいい？', '興味に合わせて入門ルートを選ぶ', () => showStarters()),
       choice('welcome-map', '相関図を眺めたい', '全作品の地図を自由に探索する'),
       choice('welcome-tour', '使い方を試す', '', beginTour));

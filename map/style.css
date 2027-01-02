@@ -242,6 +242,16 @@ body:has(.phone-drawer[open]) { overflow: hidden; }
 }
 .watch-body a.step-link { color: var(--mcu); }
 .watch-body .step-link:hover { border-color: var(--mcu); }
+.neighbour-results { display: grid; gap: .5rem; }
+.neighbour-row { display: grid; grid-template-columns: minmax(0,1fr) 46px; gap: .4rem; }
+.neighbour-row .step-link { flex-direction: column; align-items: start; gap: .25rem; font-size: .93rem; }
+.neighbour-meta { color: var(--muted); line-height: 1.5; font-size: .8rem; }
+.neighbour-row[data-watched="true"] .step-link { color: var(--muted); background: #101821; }
+.neighbour-row[data-watched="true"] .neighbour-meta { color: var(--watched); }
+.neighbour-row .neighbour-save { padding: 0; font-size: 1.35rem; color: var(--gold); }
+.neighbour-save[aria-pressed="true"] { border-color: var(--gold); background: #342919; }
+.watch-dialog .neighbour-filter { color: var(--path); font-size: .88rem; background: #10263a; }
+.watch-dialog .neighbour-filter[hidden] { display: none; }
 .watch-meter { width: 100%; height: .6rem; accent-color: var(--watched); }
 .goal-progress { display: block; margin-top: .25rem; color: var(--watched); font-size: .82rem; }
 .plan-spotlight {
