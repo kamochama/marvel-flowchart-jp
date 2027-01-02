@@ -91,6 +91,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   help.append(helpHead, helpBody);
   const topics = [
     ['map', '地図でつながりを見る',
+      '「視聴ガイド」では質問に答えながら作品を選べます。記録は「見たい」と「視聴済み」にすぐ反映されます。「最初から」で質問をやり直しても記録は残ります。',
       '久しぶりに見るなら、最後に見た作品を検索して「次の作品」を開きましょう。未視聴だけに絞って、気になる作品を☆で「見たい」に保存できます。',
       '気になる作品を選ぶと、そこまでの道が光ります。同じ作品をもう一度選ぶか、地図の余白を押すと解除できます。',
       'PCはドラッグで移動、ホイールで拡大・縮小。スマホは指で移動、2本指で拡大・縮小できます。迷ったら左上のメニューから「全体を見る」を押してください。'],
@@ -312,6 +313,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
   const watchedControls = new Map();
   function setWork(id, laneLabel, laneColor) {
     current = id;
+    if (local) guideButton.setAttribute('href', 'atlas.html?guide=watch' + (id ? '&work=' + encodeURIComponent(id) : ''));
     if (tourStep) guideStep(id ? 2 : 1);
     series.textContent = laneLabel || '';
     series.hidden = !laneLabel;
@@ -1029,6 +1031,188 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     card.addEventListener('touchcancel', cancel, {passive:true});
   }
   const hasOmissions = local && [...buttons.keys()].some(id => omitted(id, false).length || omitted(id, true).length);
+  // Only explicit card actions update the shared lists. Navigation never writes.
+  let guideScreen;
+  const guideButton = local ? node('a', 'guide-open', '視聴ガイド')
+    : action('guide-open', '視聴ガイド', openGuide);
+  if (local) {
+    guideButton.setAttribute('aria-label', '全作品地図で視聴ガイドを開く');
+  } else guideButton.setAttribute('aria-haspopup', 'dialog');
+  controls.append(guideButton);
+
+  function openGuide() {
+    guideStep(0);
+    if (guideScreen) return guideScreen();
+    const stack = [];
+    const decisions = new Map();
+    const doom = 'avengers-doomsday-2026-12-18';
+
+    function go(screen) {
+      if (guideScreen) stack.push(guideScreen);
+      guideScreen = screen;
+      screen();
+    }
+    function restart() {
+      guideScreen = null;
+      openGuide();
+    }
+    function page(...items) {
+      const nav = node('div', 'guide-nav');
+      if (stack.length) nav.append(action('guide-back', '← 戻る', () => {
+        guideScreen = stack.pop();
+        guideScreen();
+      }));
+      if (stack.length) nav.append(action('guide-restart', '最初から', restart));
+      const panel = node('section', 'guide-panel');
+      panel.append(...(stack.length ? [nav] : []), ...items);
+      show('視聴ガイド', panel);
+      refreshDialog = guideScreen;
+      const title = panel.querySelector?.('h3');
+      title?.setAttribute('tabindex', '-1');
+      title?.focus?.({preventScroll:true});
+    }
+    function question(title, yes, no, extra = []) {
+      const answers = node('div', 'guide-answers');
+      answers.append(action('guide-yes', 'はい', yes), action('guide-no', 'いいえ', no));
+      page(node('h3', '', title), answers, ...extra);
+    }
+    function listButton() {
+      return action('guide-summary', '選んだ作品を確認', () => go(summary));
+    }
+    function totals() {
+      const picked = [...decisions.keys()].filter(id => goals.has(id)).map(id => works.get(id));
+      const seen = [...decisions.keys()].filter(id => watched.has(id)).length;
+      return node('p', 'guide-totals', '今回の記録　視聴済み ' + seen + ' ／ 見たい ' +
+        picked.length + '　' + totalTime(picked));
+    }
+    function summary() {
+      const rows = [];
+      for (const id of decisions.keys()) {
+        if (!goals.has(id) && !watched.has(id)) continue;
+        const status = [watched.has(id) && '✓ 視聴済み', goals.has(id) && '★ 見たい'].filter(Boolean);
+        const row = action('guide-review', works.get(id).title, () => go(() =>
+          card(id, '登録の変更', () => { guideScreen = stack.pop(); guideScreen(); }, null, true)));
+        row.append(node('small', '', status.join(' ・ ') + '　' + timeLabel(id)));
+        rows.push(row);
+      }
+      page(node('h3', '', '今回選んだ作品'), totals(),
+        node('p', 'watch-hint', rows.length ? '作品を選ぶと登録を修正できます。時間は再視聴を含む「見たい」の合計です。'
+          : 'まだ登録はありません。「戻る」で作品を選べます。'), ...rows,
+        action('guide-list', '見たい・予習リストを開く', showList));
+    }
+    function card(id, reason, next, source, editing = false) {
+      const work = works.get(id);
+      const box = node('div', 'guide-card');
+      box.setAttribute('data-guide-id', id);
+      const state = [watched.has(id) && '✓ 視聴済み', goals.has(id) && '★ 見たい'].filter(Boolean);
+      box.append(node('p', 'guide-reason', reason), node('h3', '', work.title),
+        node('p', 'guide-meta', [work.format_ja, work.year && work.year + '年', timeLabel(id), ...state].filter(Boolean).join(' · ')),
+        node('p', 'guide-story', synopses[id]));
+      const links = node('div', 'guide-links');
+      links.append(action('guide-map', '地図で見る', () => {
+        dialog.close();
+        jumpToWork(id);
+      }));
+      if (work.disney_plus_id) {
+        const link = disneyLink();
+        setDisney(link, work.disney_plus_id);
+        links.append(link);
+      }
+      function record(seen, want) {
+        if (!decisions.has(id)) decisions.set(id, [watched.has(id), goals.has(id)]);
+        if (seen !== watched.has(id)) update(WATCHED, id, seen);
+        if (want !== goals.has(id)) update(GOALS, id, want);
+        next();
+      }
+      const choices = node('div', 'guide-answers');
+      const [wasSeen, wasWanted] = decisions.get(id) || [watched.has(id), goals.has(id)];
+      choices.append(action('guide-seen', '✓ 見たことがある', () => record(true, wasWanted)),
+        action('guide-want', '☆ 見たい', () => record(wasSeen, true)),
+        action('guide-rewatch', 'もう一度見たい', () => record(true, true)),
+        action('guide-skip', '変更せず次へ', next));
+      if (decisions.has(id)) choices.append(action('guide-undo', 'この作品を登録前に戻す', () => {
+        const [seen, want] = decisions.get(id);
+        decisions.delete(id);
+        if (seen !== watched.has(id)) update(WATCHED, id, seen);
+        if (want !== goals.has(id)) update(GOALS, id, want);
+        next();
+      }));
+      const references = [];
+      if (source) {
+        const link = sourceLink(source.url, source.title);
+        link.className = 'guide-source';
+        references.push(link);
+      }
+      page(box, choices, totals(), links, ...references,
+        node('p', 'watch-hint', '選ぶと保存して次へ進みます。「もう一度見たい」は両方に登録します。以前の記録は残ります。'),
+        ...(editing ? [] : [listButton()]));
+    }
+    function recommend(ids, reason, source) {
+      let index = 0;
+      function advance() {
+        while (index < ids.length && watched.has(ids[index])) index++;
+        if (index === ids.length) return go(summary);
+        const id = ids[index++];
+        const step = index;
+        go(() => card(id, reason + '　' + step + '／' + ids.length, () => {
+          index = step;
+          advance();
+        }, source));
+      }
+      advance();
+    }
+    function prep(id) {
+      const workTitle = works.get(id).title;
+      const source = officialGuides[id];
+      const ids = source?.ids || planFor(works, id).filter(w => w.id !== id).map(w => w.id);
+      const reason = source ? '公式おすすめ' : '全作品地図からの予習候補';
+      go(() => card(id, '見たい作品の確認', () => recommend(ids, reason + ' · ' + workTitle, source)));
+    }
+    function search(returning) {
+      const input = node('input', 'guide-query');
+      const label = returning ? '最後に見た作品は？' : '見たい作品は？';
+      input.setAttribute('type', 'search');
+      input.setAttribute('aria-label', label);
+      input.setAttribute('placeholder', '作品名で検索');
+      const matches = node('div', 'guide-matches');
+      function render() {
+        const query = normalizeSearch(input.value || '');
+        const results = catalogue.filter(w => keys.get(w.id).some(k => k.includes(query)));
+        const rows = results.map(w => action('guide-result', w.title, () => {
+          if (!returning) return prep(w.id);
+          const ids = after.get(w.id);
+          go(() => card(w.id, '最後に見た作品', () => recommend(ids, 'この作品から直接つながる作品')));
+        }));
+        matches.replaceChildren(...(rows.length ? rows : [node('p', 'watch-hint', '該当する作品がありません。')]));
+      }
+      input.addEventListener('input', render);
+      render();
+      page(node('h3', '', label), input, matches);
+    }
+    function beginner() {
+      question('アベンジャーズに興味がありますか？',
+        () => recommend(starters.find(r => r.fixedKey === 'assemble').ids, 'アベンジャーズ結成まで'),
+        () => go(() => page(node('h3', '', 'どの作品から試してみますか？'),
+          ...starters.filter(route => route.fixedKey !== 'assemble').map(route =>
+            action('guide-route', route.title + '　›　' + works.get(route.ids[0]).title,
+              () => recommend(route.ids, route.note))))));
+    }
+    function returning() {
+      question('以前にマーベル作品を見たことがありますか？',
+        () => go(() => search(true)), () => go(beginner),
+        [action('guide-unsure', '覚えていないので入門から', () => go(beginner))]);
+    }
+    function target() {
+      question('ほかに見たい作品が決まっていますか？',
+        () => go(() => search(false)), () => go(returning));
+    }
+    go(() => question('『ドゥームズデイ』を見たいですか？',
+      () => prep(doom), () => go(target), [
+        ...(current && current !== doom ? [action('guide-current', '『' + works.get(current).title + '』を予習する', () => prep(current))] : []),
+        node('p', 'watch-hint', '質問に答えて、気になる作品だけを保存できます。途中で閉じても記録は残ります。'),
+      ]));
+  }
+
   const seenIntro = 'marvelJapanWelcome.v1';
   let tourStep = 0;
   const welcomeBox = node('dialog', 'watch-dialog welcome');
@@ -1056,6 +1240,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     welcomeBody.scrollTop = 0;
   }
   function welcome(params) {
+    if (params.get('guide') === 'watch') { rememberIntro(); openGuide(); return; }
     if (params.has('work') || params.has('focus')) return;
     if (params.get('guide') === 'tour') { rememberIntro(); beginTour(); return; }
     if (params.has('guide')) return;
@@ -1110,6 +1295,7 @@ export function mountWatch({doc, shell, controls, frame, buttons, catalogue, ele
     welcomeBody.append(node('span', 'welcome-kicker', 'MARVEL STORY MAP'), welcomeTitle,
       node('p', '', '久しぶりでも、初めてでも。作品同士のつながりをたどって、次に見る一本を探せる地図です。'),
       choice('welcome-search', '作品名や人物名で探す', '最後に見た作品の続きや、新作の予習を探す', openSearch),
+      choice('welcome-guide', '視聴ガイドで選ぶ', '質問に答えて、見たい作品を記録する', openGuide),
       choice('welcome-starters', '何から見ればいい？', '興味に合わせて入門ルートを選ぶ', () => showStarters()),
       choice('welcome-map', '相関図を眺めたい', '全作品の地図を自由に探索する'),
       choice('welcome-tour', '使い方を試す', '', beginTour));
